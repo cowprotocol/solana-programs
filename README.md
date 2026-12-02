@@ -155,6 +155,20 @@ Run the multisig command with the deployed commit checked out.
 
 Import the printed base58 transaction into the multisig; once it has executed, run the `submit-job` command printed at the end. That last step needs no signature.
 
+### Making the program immutable
+
+This permanently removes the upgrade authority: the program can never be upgraded or closed again.
+Do it only after the deployment is verified and the IDL is published, since both are written by the upgrade authority.
+
+If the upgrade authority is a multisig, print the transaction it has to execute:
+
+```sh
+just finalize-multisig "$PROGRAM_ID" "$MULTISIG_VAULT"
+```
+
+Import the printed base64 transaction message into the multisig.
+Once executed, `solana program show "$PROGRAM_ID"` reports `Authority: none`.
+
 ### Publishing the cargo packages
 
 Authenticate your cargo cli with `cargo login`. Ensure you have permission to publish `cow-settlement-interface`, `cow-settlement-client`, and `cow-test-cli`.
