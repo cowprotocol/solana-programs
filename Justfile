@@ -223,4 +223,18 @@ verify-multisig env programid authority: (require-env env) install-solana-verify
     echo "once the multisig has executed the transaction, queue the remote worker with:"
     echo "  {{solana_verify}} remote submit-job --program-id {{programid}} --uploader {{authority}}"
 
+# Print the transaction for the upgrade-authority multisig (`authority` is its vault address) to make the program immutable.
+finalize-multisig programid authority:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # `--sign-only` requires a blockhash. A placeholder keeps the output reproducible; the multisig only takes the instruction from it.
+    solana program set-upgrade-authority "{{programid}}" \
+        --keypair "{{authority}}" \
+        --final \
+        --blockhash 11111111111111111111111111111111 \
+        --sign-only \
+        --dump-transaction-message \
+        --output json \
+        | jq -r .message
+
 all: build bench test-js-client lint fmt-check fmt-check-js-client doc-dev
