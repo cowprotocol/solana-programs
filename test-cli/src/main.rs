@@ -97,6 +97,10 @@ enum Commands {
     Buffer(cmd::buffer::BufferArgs),
     #[command(about = "Manage the program's solvers (e.g. `cow solver add <address>`)")]
     Solver(cmd::solver::SolverArgs),
+    #[command(
+        about = "Create an order behalf of the settlement state PDA. Requires the settlement-owned-order authority"
+    )]
+    SettlementOwnedOrder(cmd::settlement_owned_order::SettlementOwnedOrderArgs),
     #[command(about = "Manage authorities (e.g. `cow authority transfer manager <address>`)")]
     Authority(cmd::authority::AuthorityArgs),
 }
@@ -112,6 +116,7 @@ fn main() -> anyhow::Result<()> {
         Commands::Reclaim(args) => cmd::reclaim::run(ctx, args),
         Commands::Buffer(args) => cmd::buffer::run(ctx, args),
         Commands::Solver(args) => cmd::solver::run(ctx, args),
+        Commands::SettlementOwnedOrder(args) => cmd::settlement_owned_order::run(ctx, args),
         Commands::Authority(args) => cmd::authority::run(ctx, args),
     }
 }

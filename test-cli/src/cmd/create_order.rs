@@ -11,17 +11,21 @@ use std::num::NonZeroU64;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::Context;
-use crate::utils::{self, output::print_summary, token::TokenAccountDetails};
+use crate::utils::{
+    self,
+    output::{print_summary, uid_hex},
+    token::TokenAccountDetails,
+};
 
 #[derive(ClapArgs)]
-struct CommonArgs {
+pub(crate) struct CommonArgs {
     /// Unix timestamp after which the order expires (defaults to 5 minutes from now)
     #[arg(long, default_value_t = valid_to_in(300))]
-    valid_to: u32,
+    pub valid_to: u32,
 
     /// Allow partial fills across multiple settlements
     #[arg(long)]
-    partially_fillable: bool,
+    pub partially_fillable: bool,
 }
 
 #[derive(Parser)]
@@ -75,7 +79,7 @@ struct ParsedOrder {
 /// Resolve a side's amount. An explicit amount must be non-zero (a typed `0`
 /// errors); an omitted one (the open-ended forms, `None`) defaults to 1, the
 /// smallest limit a non-zero order allows.
-fn resolve_amount(amount: Option<&str>, decimals: u8) -> anyhow::Result<NonZeroU64> {
+pub(crate) fn resolve_amount(amount: Option<&str>, decimals: u8) -> anyhow::Result<NonZeroU64> {
     let Some(amount) = amount else {
         return Ok(NonZeroU64::MIN);
     };
@@ -84,7 +88,18 @@ fn resolve_amount(amount: Option<&str>, decimals: u8) -> anyhow::Result<NonZeroU
     NonZeroU64::new(raw).context("must be non-zero")
 }
 
-fn parse(ctx: &Context, kind: OrderKind, terms: &[String]) -> anyhow::Result<ParsedOrder> {
+/// Parsed input used to construct an order from arguments.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct OrderTerms<'a> {
+    pub sell_tok: &'a str,
+    pub sell_amount: Option<&'a str>,
+    pub buy_tok: &'a str,
+    pub buy_amount: Option<&'a str>,
+}
+
+/// Split `terms` (see [`BuyOrSellArgs`] for the supported forms) into the
+/// sell and buy side of a `kind` order.
+pub(crate) fn parse_terms(kind: OrderKind, terms: &[String]) -> anyhow::Result<OrderTerms<'_>> {
     let term_refs: Vec<&str> = terms.iter().map(String::as_str).collect();
     let terms = &term_refs[..];
 
@@ -113,10 +128,29 @@ fn parse(ctx: &Context, kind: OrderKind, terms: &[String]) -> anyhow::Result<Par
 
     // The exact side (`a_amount`) is always given; only the counter side can be
     // omitted.
-    let (sell_tok, sell_amount_str, buy_tok, buy_amount_str) = match kind {
-        OrderKind::Sell => (*a_tok, Some(*a_amount), b_tok, b_amount),
-        OrderKind::Buy => (b_tok, b_amount, *a_tok, Some(*a_amount)),
-    };
+    Ok(match kind {
+        OrderKind::Sell => OrderTerms {
+            sell_tok: a_tok,
+            sell_amount: Some(a_amount),
+            buy_tok: b_tok,
+            buy_amount: b_amount,
+        },
+        OrderKind::Buy => OrderTerms {
+            sell_tok: b_tok,
+            sell_amount: b_amount,
+            buy_tok: a_tok,
+            buy_amount: Some(a_amount),
+        },
+    })
+}
+
+fn parse(ctx: &Context, kind: OrderKind, terms: &[String]) -> anyhow::Result<ParsedOrder> {
+    let OrderTerms {
+        sell_tok,
+        sell_amount: sell_amount_str,
+        buy_tok,
+        buy_amount: buy_amount_str,
+    } = parse_terms(kind, terms)?;
 
     let sell = utils::token::resolve(&ctx.rpc, &ctx.payer(), sell_tok)?;
     let buy = utils::token::resolve(&ctx.rpc, &ctx.payer(), buy_tok)?;
@@ -204,7 +238,7 @@ fn execute(ctx: Context, parsed: ParsedOrder, common: CommonArgs) -> anyhow::Res
 
     let submission = ctx.submit(&ixs, &[])?;
 
-    let uid_hex: String = uid.as_ref().iter().map(|b| format!("{b:02x}")).collect();
+    let uid_hex = uid_hex(&uid);
 
     print_summary(&submission.summary(&[("orderPda", &order_pda), ("orderUid", &uid_hex)]));
 
@@ -218,4 +252,67 @@ fn valid_to_in(secs_from_now: u64) -> u32 {
         .unwrap_or_default()
         .as_secs();
     u32::try_from(now.saturating_add(secs_from_now)).unwrap_or(u32::MAX)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn terms(kind: OrderKind, input: &str) -> anyhow::Result<(String, String, String, String)> {
+        let input: Vec<String> = input.split_whitespace().map(str::to_owned).collect();
+        let OrderTerms {
+            sell_tok,
+            sell_amount,
+            buy_tok,
+            buy_amount,
+        } = parse_terms(kind, &input)?;
+        let amount = |a: Option<&str>| a.unwrap_or("-").to_owned();
+        Ok((
+            sell_tok.to_owned(),
+            amount(sell_amount),
+            buy_tok.to_owned(),
+            amount(buy_amount),
+        ))
+    }
+
+    #[test]
+    fn parse_terms_reads_every_sell_form() {
+        for (input, expected) in [
+            ("1.0 SOL USDC", ("SOL", "1.0", "USDC", "-")),
+            ("1.0 SOL 50.0 USDC", ("SOL", "1.0", "USDC", "50.0")),
+            ("1.0 SOL for 50.0 USDC", ("SOL", "1.0", "USDC", "50.0")),
+            ("1.0 SOL for USDC", ("SOL", "1.0", "USDC", "-")),
+            ("1.0 USDC", ("USDC", "1.0", "SOL", "-")),
+        ] {
+            let (s, sa, b, ba) = expected;
+            assert_eq!(
+                terms(OrderKind::Sell, input).unwrap(),
+                (s.into(), sa.into(), b.into(), ba.into()),
+                "{input}"
+            );
+        }
+    }
+
+    #[test]
+    fn parse_terms_flips_buy_forms_into_sell_buy_order() {
+        for (input, expected) in [
+            ("1.0 SOL 100.0 USDC", ("USDC", "100.0", "SOL", "1.0")),
+            ("1.0 SOL with 100.0 USDC", ("USDC", "100.0", "SOL", "1.0")),
+            ("1.0 SOL USDC", ("USDC", "-", "SOL", "1.0")),
+            ("1.0 USDC", ("SOL", "-", "USDC", "1.0")),
+        ] {
+            let (s, sa, b, ba) = expected;
+            assert_eq!(
+                terms(OrderKind::Buy, input).unwrap(),
+                (s.into(), sa.into(), b.into(), ba.into()),
+                "{input}"
+            );
+        }
+    }
+
+    #[test]
+    fn parse_terms_rejects_too_few_or_unrecognized_terms() {
+        assert!(terms(OrderKind::Sell, "1.0").is_err());
+        assert!(terms(OrderKind::Sell, "1.0 SOL to 2.0 USDC").is_err());
+    }
 }
