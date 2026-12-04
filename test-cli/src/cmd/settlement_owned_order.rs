@@ -8,6 +8,7 @@ use cow_settlement_client::{
     },
     instruction::CreateSettlementOwnedOrder,
 };
+use spl_token_interface::native_mint;
 
 use super::create_order::{parse_terms, resolve_amount, CommonArgs, OrderTerms};
 use super::Context;
@@ -42,15 +43,17 @@ the sell token's buffer and sends the proceeds to --recipient. The order is \
 authorized by the settlement-owned-order authority, which must sign. The terms \
 take the same forms as `cow sell` / `cow buy`; the sell token must be a mint \
 (or WSOL, or a known symbol), and is always sold out of its buffer. Native SOL \
-can't be sold by an order.")]
+can't be sold by an order, but buying SOL pays native SOL to --recipient \
+(WSOL buys wrapped SOL into its token account).")]
 pub struct TermsArgs {
     /// Order terms (tokens and/or amounts), as in `cow sell --help`
     #[arg(num_args = 2..=5)]
     terms: Vec<String>,
 
-    /// Owner of the token account receiving the bought tokens: its associated
-    /// token account for the buy mint (created if missing). A token-account
-    /// address as the buy token overrides this.
+    /// Account receiving the bought tokens. Native SOL (a bare `SOL` buy
+    /// token) is paid to it directly; other tokens go to its associated token
+    /// account for the buy mint (created if missing), unless the buy token is
+    /// a token-account address.
     #[arg(long)]
     recipient: Pubkey,
 
@@ -92,11 +95,35 @@ pub fn run(ctx: Context, args: SettlementOwnedOrderArgs) -> anyhow::Result<()> {
     );
     let sell = resolve_mint(&ctx.rpc, sell_tok).context("sell token")?;
     let sell_account = find_buffer_pda(&ctx.program_id, &sell.mint).0;
-    let buy = utils::token::resolve(&ctx.rpc, &recipient, buy_tok).context("buy token")?;
+    // A bare `SOL` buys native SOL, paid out to the recipient itself; `WSOL`
+    // or a mint buys tokens into a token account.
+    let (buy, buy_account, buy_decimals, create_buy_account) = if buy_tok
+        .eq_ignore_ascii_case("sol")
+    {
+        (
+            Asset::Native(recipient),
+            recipient,
+            native_mint::DECIMALS,
+            None,
+        )
+    } else {
+        let buy = utils::token::resolve(&ctx.rpc, &recipient, buy_tok).context("buy token")?;
+        let asset = Asset::try_from(TokenAsset {
+            mint: buy.handle.mint,
+            token_account: buy.handle.account,
+        })
+        .map_err(|_| anyhow::anyhow!("buy mint {} is the native SOL marker", buy.handle.mint))?;
+        (
+            asset,
+            buy.handle.account,
+            buy.mint_data.decimals,
+            buy.create_ata_ix(&ctx.payer()),
+        )
+    };
 
     let sell_amount =
         resolve_amount(sell_amount, sell.mint_data.decimals).context("sell amount")?;
-    let buy_amount = resolve_amount(buy_amount, buy.mint_data.decimals).context("buy amount")?;
+    let buy_amount = resolve_amount(buy_amount, buy_decimals).context("buy amount")?;
 
     let intent = OrderIntent {
         owner: state_pda,
@@ -104,11 +131,7 @@ pub fn run(ctx: Context, args: SettlementOwnedOrderArgs) -> anyhow::Result<()> {
             mint: sell.mint,
             token_account: sell_account,
         },
-        buy: Asset::try_from(TokenAsset {
-            mint: buy.handle.mint,
-            token_account: buy.handle.account,
-        })
-        .map_err(|_| anyhow::anyhow!("buy mint {} is the native SOL marker", buy.handle.mint))?,
+        buy,
         sell_amount,
         buy_amount,
         valid_to: common.valid_to,
@@ -123,7 +146,7 @@ pub fn run(ctx: Context, args: SettlementOwnedOrderArgs) -> anyhow::Result<()> {
     let authority_pubkey = authority.pubkey();
 
     let mut ixs = Vec::new();
-    ixs.extend(buy.create_ata_ix(&ctx.payer()));
+    ixs.extend(create_buy_account);
     ixs.push(
         CreateSettlementOwnedOrder {
             program_id: ctx.program_id,
@@ -144,7 +167,7 @@ pub fn run(ctx: Context, args: SettlementOwnedOrderArgs) -> anyhow::Result<()> {
         ("orderUid", &uid_hex),
         ("authority", &authority_pubkey),
         ("sellAccount", &sell_account),
-        ("buyAccount", &buy.handle.account),
+        ("buyAccount", &buy_account),
     ]));
 
     Ok(())
