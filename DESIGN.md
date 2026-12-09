@@ -92,15 +92,15 @@ Fees accumulate in the buffer accounts after a settlement is concluded.
 
 Fees are withdrawn by placing an order, owned by the settlement state PDA, that sells tokens stored in a buffer. Order creation is gated by the dedicated [settlement-owned-order authority](#authorities).
 
-The order is placed through the `CreateSettlementOwnedOrder` instruction. The settlement-owned-order authority can specify arbitrary order parameters, as long as the owner is the state PDA.
+The order is placed through the unified `CreateOrder` instruction: the settlement-owned-order authority signs in the owner's place and passes the state PDA along, so the program can check it. The authority can specify arbitrary order parameters, as long as the owner is the state PDA.
 
 Native SOL isn't a token, so it can't be sold through an order. The settlement-owned-order authority instead withdraws it directly from the native SOL buffer with the `WithdrawNativeSol` instruction, to a recipient of its choosing. The buffer's rent can't be withdrawn.
 
 Differences with Ethereum:
 
 - Solvers can't access the content of the buffers directly anymore (though they can do so indirectly by creating a dedicated order just to sweep the buffer).
-- `CreateSettlementOwnedOrder` has a dedicated authority rather than requiring a solver.
-- Creating a fee-withdrawal order is done directly through a dedicated instruction, not indirectly as the result of a call from the settlement context.
+- Settlement-owned orders have a dedicated authority rather than requiring a solver.
+- Creating a fee-withdrawal order is done directly through the `CreateOrder` instruction, not indirectly as the result of a call from the settlement context.
 
 ## User delegation (i.e., "approvals")
 

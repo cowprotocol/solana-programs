@@ -9,7 +9,6 @@ import {
   getBeginSettleInstructionAsync,
   getCreateBufferInstructionAsync,
   getCreateOrderInstructionAsync,
-  getCreateSettlementOwnedOrderInstructionAsync,
   getFinalizeSettleInstructionAsync,
   getInitializeInstructionAsync,
   getReclaimBufferInstructionAsync,
@@ -67,14 +66,6 @@ describe("builders given another program address", async () => {
       name: "createOrder",
       build: () =>
         getCreateOrderInstructionAsync({ owner: anySigner, createdBy: anySigner, intent }, config),
-    },
-    {
-      name: "createSettlementOwnedOrder",
-      build: () =>
-        getCreateSettlementOwnedOrderInstructionAsync(
-          { authority: anySigner, createdBy: anySigner, intent },
-          config,
-        ),
     },
     {
       name: "beginSettle",

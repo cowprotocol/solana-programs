@@ -1,8 +1,17 @@
 //! `CreateOrder` instruction handler.
+//!
+//! Creates a normal user order, authenticated by its owner's signature, or a
+//! settlement-owned order: one owned by the settlement state PDA, so the fees
+//! accumulated in the buffer accounts can be sold through a regular
+//! settlement. The latter can't be signed for by its owner, so the
+//! settlement-owned-order authority signs in its place; the program detects it
+//! from the intent's owner and forces the intent owner to be the state PDA, so
+//! such an order can only ever sell funds controlled by the state PDA (notably
+//! the buffers).
 
 use cow_settlement_interface::{
     data::{
-        intent::EncodedOrderIntent,
+        intent::{extract_owner, EncodedOrderIntent},
         order::{self, OrderAccount},
     },
     instruction::{create_order::CreateOrderInput, InstructionInputParsing},
@@ -11,7 +20,10 @@ use cow_settlement_interface::{
 };
 use pinocchio::{error::ProgramError, AccountView, Address, ProgramResult};
 
-use crate::processor::utils::{intent::OrderIntentAccessor, pda::CanonicalPda};
+use crate::pda::state::STATE_PDA;
+use crate::processor::utils::{
+    auth::check_settlement_owned_order_authority, intent::OrderIntentAccessor, pda::CanonicalPda,
+};
 
 pub fn process_create_order(
     program_id: &Address,
@@ -23,17 +35,29 @@ pub fn process_create_order(
         owner,
         created_by,
         order_pda,
+        state_pda,
     } = CreateOrderInput::parse(instruction_data, accounts)?;
 
-    // The order is authenticated by its owner's signature.
+    // The order is authenticated by the signature of the account in the owner
+    // slot.
     if !owner.is_signer() {
         return Err(ProgramError::MissingRequiredSignature);
     }
 
+    // An order owned by the state PDA can't be signed for by its owner: the
+    // settlement-owned-order authority signs as `owner` instead, and the
+    // program forces the intent owner to be the state PDA.
+    let expected_owner = if extract_owner(&intent_bytes) == STATE_PDA.as_array() {
+        check_settlement_owned_order_authority(owner, state_pda)?;
+        &STATE_PDA
+    } else {
+        owner.address()
+    };
+
     process_new_onchain_order(
         program_id,
         (order_pda, &intent_bytes),
-        owner.address(),
+        expected_owner,
         created_by,
         false,
     )
@@ -87,17 +111,28 @@ pub(crate) fn process_new_onchain_order(
 
 #[cfg(test)]
 mod tests {
+    use crate::pda::state::STATE_PDA;
     use crate::pda::ID as PROGRAM_ID;
-    use cow_settlement_interface::data::intent::fixtures::{BUY_AMOUNT_OFFSET, SELL_AMOUNT_OFFSET};
-    use cow_settlement_interface::data::intent::{Flags, OrderIntent, OrderKind};
+    use cow_settlement_interface::data::intent::fixtures::{
+        sample_intent, BUY_AMOUNT_OFFSET, SELL_AMOUNT_OFFSET,
+    };
+    use cow_settlement_interface::data::intent::{
+        EncodedOrderIntent, Flags, OrderIntent, OrderKind,
+    };
+    use cow_settlement_interface::data::state::fixtures::state_account_bytes;
+    use cow_settlement_interface::data::state::StateInitArgs;
+    use cow_settlement_interface::fixtures::pubkey_from_seed;
     use cow_settlement_interface::instruction::create_order::fixtures::{
         default_order_data, valid_intent_bytes, NUM_ACCOUNTS,
     };
+    use cow_settlement_interface::instruction::create_order::SYSTEM_PROGRAM_ID;
     use cow_settlement_interface::instruction::fixtures::{
-        fake_account, fake_account_from, fake_sequential_accounts,
+        fake_account, fake_account_from, fake_account_with_data, fake_sequential_accounts,
+        fake_signer,
     };
 
     use pinocchio::account::RuntimeAccount;
+    use std::sync::LazyLock;
 
     use super::*;
 
@@ -219,6 +254,118 @@ mod tests {
             assert_eq!(
                 process_create_order(&PROGRAM_ID, &mut accounts, &data),
                 Err(SettlementError::ZeroOrderAmount.into()),
+            );
+        }
+    }
+
+    mod settlement_owned {
+        use super::*;
+
+        // Position within [`base_accounts`], for the tests that swap the owner.
+        const OWNER: usize = 0;
+
+        static SETTLEMENT_OWNED_ORDER_AUTHORITY: LazyLock<Address> =
+            LazyLock::new(|| pubkey_from_seed("settlement-owned-order authority"));
+
+        /// The [`StateInitArgs`] planted by [`base_accounts`].
+        fn base_init_args() -> StateInitArgs {
+            StateInitArgs {
+                manager: pubkey_from_seed("base_init_args's unused manager"),
+                solver_authority: pubkey_from_seed("base_init_args's unused solver authority"),
+                reclaim_authority: pubkey_from_seed("base_init_args's unused reclaim authority"),
+                settlement_owned_order_authority: *SETTLEMENT_OWNED_ORDER_AUTHORITY,
+            }
+        }
+
+        /// Instruction data for an order owned by `owner`; the other fields come
+        /// from [`sample_intent`].
+        fn intent_data(owner: cow_settlement_interface::Pubkey) -> Vec<u8> {
+            let intent = OrderIntent {
+                owner,
+                ..sample_intent(Default::default())
+            };
+            default_order_data(&(&EncodedOrderIntent::from(&intent)).into())
+        }
+
+        /// Accounts for a settlement-owned order authorized by
+        /// [`SETTLEMENT_OWNED_ORDER_AUTHORITY`], each one well-formed: the
+        /// authority signs as `owner`, and the state PDA trails the four
+        /// required accounts. The order PDA is only a placeholder: every test
+        /// here stops before the (CPI-based) allocation, so its address doesn't
+        /// matter.
+        fn base_accounts() -> [AccountView; NUM_ACCOUNTS + 1] {
+            [
+                fake_signer(*SETTLEMENT_OWNED_ORDER_AUTHORITY),
+                fake_signer(pubkey_from_seed("base_accounts's created_by")),
+                fake_account(pubkey_from_seed("base_accounts's order pda")),
+                fake_account(SYSTEM_PROGRAM_ID),
+                fake_account_with_data(STATE_PDA, &state_account_bytes(&base_init_args(), &[])),
+            ]
+        }
+
+        #[test]
+        fn sanity_check_authority_at_expected_position() {
+            let accounts = base_accounts();
+            assert_eq!(
+                *accounts[OWNER].address(),
+                *SETTLEMENT_OWNED_ORDER_AUTHORITY,
+                "the OWNER account doesn't sit at the settlement-owned-order authority"
+            );
+        }
+
+        #[test]
+        fn rejects_wrong_authority() {
+            let mut accounts = base_accounts();
+            accounts[OWNER] = fake_signer(pubkey_from_seed("unrelated"));
+            assert_eq!(
+                process_create_order(&PROGRAM_ID, &mut accounts, &intent_data(STATE_PDA)),
+                Err(SettlementError::UnauthorizedSettlementOwnedOrder.into()),
+            );
+        }
+
+        #[test]
+        fn rejects_nonsigner_authority() {
+            let mut accounts = base_accounts();
+            // `fake_account`, unlike `fake_signer`, leaves the signer flag
+            // clear; the owner-slot signature is what authenticates the order,
+            // so a missing one is caught before the authority check.
+            accounts[OWNER] = fake_account(*SETTLEMENT_OWNED_ORDER_AUTHORITY);
+            assert_eq!(
+                process_create_order(&PROGRAM_ID, &mut accounts, &intent_data(STATE_PDA)),
+                Err(ProgramError::MissingRequiredSignature),
+            );
+        }
+
+        #[test]
+        fn rejects_non_canonical_state_pda() {
+            let mut accounts = base_accounts();
+            accounts[NUM_ACCOUNTS] = fake_account(pubkey_from_seed("non-canonical state pda"));
+            assert_eq!(
+                process_create_order(&PROGRAM_ID, &mut accounts, &intent_data(STATE_PDA)),
+                Err(SettlementError::StateAccountMismatch.into()),
+            );
+        }
+
+        #[test]
+        fn rejects_missing_state_pda() {
+            let mut accounts: Vec<AccountView> = base_accounts().into();
+            accounts.pop();
+            assert_eq!(
+                process_create_order(&PROGRAM_ID, &mut accounts, &intent_data(STATE_PDA)),
+                Err(ProgramError::NotEnoughAccountKeys),
+            );
+        }
+
+        #[test]
+        fn rejects_owner_not_state_pda() {
+            // The authority signs, but the intent is a user order: the program
+            // doesn't consult the state PDA for it, and the intent owner
+            // doesn't match the signer.
+            let mut accounts = base_accounts();
+            let data = intent_data(pubkey_from_seed("unrelated owner"));
+            assert_eq!(
+                process_create_order(&PROGRAM_ID, &mut accounts, &data),
+                Err(SettlementError::OwnerMismatch.into()),
             );
         }
     }

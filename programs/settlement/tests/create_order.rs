@@ -58,6 +58,7 @@ fn happy_path_creates_order_pda_with_expected_body() {
         created_by: owner.pubkey(),
         order_pda: pda,
         intent_bytes: encoded,
+        state_pda: None,
     };
     let tx = signed_tx(&svm, &owner, &owner, ix);
     send_transaction_metered(&mut svm, tx, BenchLabel::CreateOrder)
@@ -125,6 +126,7 @@ fn creates_order_with_separate_fee_payers() {
         created_by: created_by.pubkey(),
         order_pda: pda,
         intent_bytes: encoded,
+        state_pda: None,
     }
     .into();
     let tx = Transaction::new_signed_with_payer(
@@ -187,6 +189,7 @@ fn rejects_arbitrary_wrong_pda() {
         created_by: owner.pubkey(),
         order_pda: wrong_pda,
         intent_bytes: encoded,
+        state_pda: None,
     };
     let tx = signed_tx(&svm, &owner, &owner, ix);
 
@@ -211,6 +214,7 @@ fn rejects_non_canonical_bump_pda() {
         created_by: fee_payer.pubkey(),
         order_pda: non_canonical_pda,
         intent_bytes: bytes,
+        state_pda: None,
     };
     let tx = signed_tx(&svm, &fee_payer, &fee_payer, ix);
     common::pda::assert_rejected_as_noncanonical(&mut svm, tx, &non_canonical_pda);
@@ -229,6 +233,7 @@ fn creates_order_when_address_is_prefunded() {
             created_by: fee_payer.pubkey(),
             order_pda: pda,
             intent_bytes: encoded,
+            state_pda: None,
         };
         signed_tx(svm, &fee_payer, &fee_payer, ix)
     });
@@ -247,6 +252,7 @@ fn rejects_recreating_existing_order() {
             created_by: fee_payer.pubkey(),
             order_pda: pda,
             intent_bytes: encoded,
+            state_pda: None,
         };
         signed_tx(svm, &fee_payer, &fee_payer, ix)
     });
@@ -269,6 +275,7 @@ fn rejects_recreating_order_with_a_different_creator() {
         created_by: fee_payer.pubkey(),
         order_pda: pda,
         intent_bytes: encoded,
+        state_pda: None,
     };
     let tx = signed_tx(&svm, &fee_payer, &fee_payer, ix);
     svm.send_transaction(tx)
@@ -284,6 +291,7 @@ fn rejects_recreating_order_with_a_different_creator() {
         created_by: another_fee_payer.pubkey(),
         order_pda: pda,
         intent_bytes: encoded,
+        state_pda: None,
     };
     let tx = signed_tx(&svm, &another_fee_payer, &fee_payer, ix);
     let err = svm
@@ -314,6 +322,7 @@ fn rejects_when_intent_owner_differs_from_signer() {
         created_by: fee_payer.pubkey(),
         order_pda: pda,
         intent_bytes: encoded,
+        state_pda: None,
     };
     let tx = signed_tx(&svm, &fee_payer, &fee_payer, ix);
     let err = svm
@@ -349,6 +358,7 @@ fn rejects_zero_amount() {
             created_by: owner.pubkey(),
             order_pda: pda,
             intent_bytes: encoded,
+            state_pda: None,
         };
         let tx = signed_tx(&svm, &owner, &owner, ix);
         assert_eq!(

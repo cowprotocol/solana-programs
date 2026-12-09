@@ -10,7 +10,6 @@ pub mod add_solver;
 pub mod cancel_order;
 pub mod create_buffer;
 pub mod create_order;
-pub mod create_settlement_owned_order;
 pub mod initialize;
 pub mod reclaim_buffer;
 pub mod reclaim_order;
@@ -33,6 +32,9 @@ pub enum SettlementInstruction {
     /// back at this instruction. Must not be called via CPI.
     FinalizeSettle = 1,
     /// Allocates a per-order PDA and writes the initial `OrderAccount` body.
+    /// An order owned by the settlement state PDA is created by the
+    /// SettlementOwnedOrderAuthority signing in the owner's place, with the
+    /// state PDA passed along so the program can check it.
     CreateOrder = 2,
     /// Creates the singleton settlement state PDA and the native SOL buffer.
     /// Succeeds only once, and only when signed by the hardcoded initializer.
@@ -62,9 +64,6 @@ pub enum SettlementInstruction {
     AddSolver = 8,
     /// Removes a solver, preventing that account from executing settlements.
     RemoveSolver = 9,
-    /// Create an order on behalf of the state PDA. Used to sell fees
-    /// accumulated in the buffer accounts through a regular settlement.
-    CreateSettlementOwnedOrder = 10,
     /// Cancels an order so it can no longer be settled. Only the order owner
     /// may cancel.
     /// If the order PDA doesn't exist yet, it's created already cancelled. For

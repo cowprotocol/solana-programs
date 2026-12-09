@@ -1,14 +1,15 @@
 //! `CancelOrder` instruction handler.
 
 use cow_settlement_interface::{
-    data::{intent::extract_owner, order::OrderAccount, state::StateAccount},
+    data::{intent::extract_owner, order::OrderAccount},
     instruction::{cancel_order::CancelOrderInput, InstructionInputParsing},
-    Role, SettlementError,
+    SettlementError,
 };
 use pinocchio::{error::ProgramError, AccountView, Address, ProgramResult};
 
-use crate::pda::state::{validate_is_state_pda, STATE_PDA};
+use crate::pda::state::STATE_PDA;
 use crate::processor::create_order::process_new_onchain_order;
+use crate::processor::utils::auth::check_settlement_owned_order_authority;
 use crate::processor::utils::intent::OrderIntentAccessor;
 
 pub fn process_cancel_order(
@@ -66,23 +67,6 @@ pub fn process_cancel_order(
             true,
         )
     }
-}
-
-/// Checks that `signer` is the settlement-owned-order authority recorded in
-/// `state_pda`, which must be the canonical state PDA.
-#[inline(always)]
-fn check_settlement_owned_order_authority(
-    signer: &AccountView,
-    state_pda: Option<&AccountView>,
-) -> ProgramResult {
-    let state_pda = state_pda.ok_or(ProgramError::NotEnoughAccountKeys)?;
-    validate_is_state_pda(state_pda.address().as_array())?;
-    let authority =
-        StateAccount::from_account(state_pda)?.authority(Role::SettlementOwnedOrderAuthority);
-    if signer.address() != &authority {
-        return Err(SettlementError::UnauthorizedSettlementOwnedOrder.into());
-    }
-    Ok(())
 }
 
 #[cfg(test)]

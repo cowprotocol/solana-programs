@@ -15,15 +15,15 @@ const codama = createFromRoot(rootNodeFromAnchor(IDL));
 // can't express from the IDL, so we inject a custom `resolveOrderPda` resolver
 // for every instruction that creates an order at the canonical order PDA.
 codama.update(
-  setInstructionAccountDefaultValuesVisitor(
-    ["createOrder", "createSettlementOwnedOrder"].map((instruction) => ({
-      instruction,
+  setInstructionAccountDefaultValuesVisitor([
+    {
+      instruction: "createOrder",
       account: "orderPda",
       defaultValue: resolverValueNode("resolveOrderPda", {
         dependsOn: [argumentValueNode("intent")],
       }),
-    })),
-  ),
+    },
+  ]),
 );
 
 // build the TS library

@@ -29,8 +29,7 @@ use crate::{data::intent::EncodedOrderIntent, SettlementInstruction};
 /// `created_by` is unused, so it doesn't need to sign (and doesn't need to be
 /// meaningful when `intent_bytes` is absent).
 ///
-/// Orders owned by the settlement state PDA (see
-/// [`super::create_settlement_owned_order`]) can't be signed for by their
+/// Orders owned by the settlement state PDA can't be signed for by their
 /// owner. They're cancelled by the
 /// [`SettlementOwnedOrderAuthority`](crate::Role::SettlementOwnedOrderAuthority)
 /// signing as `owner` instead, with `state_pda` supplied so the program can

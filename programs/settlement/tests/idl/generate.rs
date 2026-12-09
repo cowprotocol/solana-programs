@@ -86,14 +86,8 @@ const INSTRUCTIONS: &[Instruction] = &[
         variant: SettlementInstruction::CreateOrder,
         input: &parse_rust::CREATE_ORDER_RS,
         // `order_pda`'s canonical seeds include `sha256(intent)`, which the IDL
-        // has no `seeds` kind for; create_order's docs say so instead.
-        pda_accounts: &[],
-    },
-    Instruction {
-        variant: SettlementInstruction::CreateSettlementOwnedOrder,
-        input: &parse_rust::CREATE_SETTLEMENT_OWNED_ORDER_RS,
-        // `order_pda`'s seeds include `sha256(intent)`, which the IDL has no
-        // `seeds` kind for.
+        // has no `seeds` kind for; create_order's docs say so instead. `state`
+        // is only passed for a settlement-owned order.
         pda_accounts: &[("state", STATE_PDA)],
     },
     Instruction {
@@ -279,9 +273,7 @@ fn field_override(owner: &str, field: &str) -> Option<(String, Value)> {
     match (owner, field) {
         // The wire carries the canonical intent bytes; the IDL names the type
         // they decode to.
-        ("CreateOrderInput", "intent_bytes")
-        | ("CreateSettlementOwnedOrderInput", "intent_bytes")
-        | ("CancelOrderInput", "intent_bytes") => Some((
+        ("CreateOrderInput", "intent_bytes") | ("CancelOrderInput", "intent_bytes") => Some((
             "intent".to_string(),
             json!({ "defined": { "name": "OrderIntent" } }),
         )),

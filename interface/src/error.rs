@@ -27,8 +27,8 @@ pub enum SettlementError {
     /// point back at this instruction.
     MismatchedCounterpartDiscriminator = 6,
     /// An order-creation instruction's intent owner isn't the owner it must
-    /// have: the signer for `CreateOrder`, the settlement state PDA for
-    /// `CreateSettlementOwnedOrder`.
+    /// have: the signer for a user order, the settlement state PDA for a
+    /// settlement-owned one.
     OwnerMismatch = 7,
     /// An account was provided that cannot be derived from the seeds recognized by the program
     AccountNotDerivable = 8,
@@ -134,9 +134,9 @@ pub enum SettlementError {
     BufferSizeUnavailable = 39,
     /// The token program for a given token or mint is not supported.
     InvalidTokenProgram = 40,
-    /// `CreateSettlementOwnedOrder`'s settlement-owned-order-authority account
-    /// isn't a signer, or doesn't match the `settlement_owned_order_authority`
-    /// recorded in the settlement state PDA.
+    /// The account signing in place of the state PDA doesn't match the
+    /// `settlement_owned_order_authority` recorded in the settlement state
+    /// PDA.
     UnauthorizedSettlementOwnedOrder = 41,
     /// An intent has a zero sell or buy amount, which is not supported.
     ZeroOrderAmount = 42,

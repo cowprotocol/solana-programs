@@ -1,4 +1,4 @@
-//! Integration tests for settling a `CreateSettlementOwnedOrder`. The happy
+//! Integration tests for settling a settlement-owned order. The happy
 //! path draws buffered fees out through the ordinary `[BeginSettle,
 //! FinalizeSettle]` pair with no settlement-side code of its own. The
 //! confinement test shows the flip side: because the program forces the order's

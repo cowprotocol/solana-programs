@@ -1,6 +1,6 @@
 import { LiteSVM } from "litesvm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { findStatePda, getCreateSettlementOwnedOrderInstructionAsync } from "../src/generated";
+import { findStatePda, getCreateOrderInstructionAsync } from "../src/generated";
 import {
   buildOrderIntent,
   fetchOrderAccount,
@@ -24,14 +24,16 @@ describe("createSettlementOwnedOrder", () => {
     const [statePda] = await findStatePda();
     const intent = await buildOrderIntent({ owner: statePda });
 
-    // orderPda is omitted on purpose: the codama resolver must derive it from
-    // the intent, the same as it does for createOrder.
-    const instruction = await getCreateSettlementOwnedOrderInstructionAsync({
-      authority: settlementOwnedOrderAuthority,
+    // The unified createOrder instruction: the authority signs in the owner
+    // slot. orderPda is omitted on purpose: the codama resolver must derive it
+    // from the intent, and `state` is derived by the async builder, just like
+    // for a regular createOrder.
+    const instruction = await getCreateOrderInstructionAsync({
+      owner: settlementOwnedOrderAuthority,
       createdBy: payer,
       intent,
     });
-    await sendInstruction(svm, payer, instruction, "createSettlementOwnedOrder");
+    await sendInstruction(svm, payer, instruction, "createOrder");
 
     const {
       cancelled,
