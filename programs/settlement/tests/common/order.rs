@@ -121,9 +121,9 @@ pub fn create_order_pda(
         .expect("create_order should succeed");
 }
 
-/// Place `intent` as a settlement-owned order through
-/// `CreateSettlementOwnedOrder`: an order owned by the state PDA, funded by
-/// `payer` and gated by the settlement-owned-order `authority`, which co-signs.
+/// Place `intent` as a settlement-owned order through `CreateOrder`: an order
+/// owned by the state PDA, funded by `payer` and gated by the
+/// settlement-owned-order `authority`, which co-signs.
 /// Returns the order PDA and its bump.
 pub fn create_settlement_owned_order_pda(
     svm: &mut LiteSVM,
@@ -141,7 +141,7 @@ pub fn create_settlement_owned_order_pda(
     // Fee-paid by `payer`, co-signed by the settlement-owned-order `authority`.
     let tx = signed_tx(svm, payer, authority, ix);
     svm.send_transaction(tx)
-        .expect("create_settlement_owned_order should succeed");
+        .expect("creating a settlement-owned order should succeed");
     find_order_pda(program_id, &EncodedOrderIntent::from(intent).hash())
 }
 

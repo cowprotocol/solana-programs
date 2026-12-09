@@ -4,7 +4,7 @@ import type { TransactionSigner } from "@solana/kit";
 import {
   findStatePda,
   getCancelOrderInstructionAsync,
-  getCreateSettlementOwnedOrderInstructionAsync,
+  getCreateOrderInstructionAsync,
   type OrderIntentArgs,
 } from "../src/generated";
 import {
@@ -24,12 +24,12 @@ async function createSettlementOwnedOrder(
 ): Promise<OrderIntentArgs> {
   const [statePda] = await findStatePda();
   const intent = await buildOrderIntent({ owner: statePda });
-  const create = await getCreateSettlementOwnedOrderInstructionAsync({
-    authority,
+  const create = await getCreateOrderInstructionAsync({
+    owner: authority,
     createdBy: payer,
     intent,
   });
-  await sendInstruction(svm, payer, create, "createSettlementOwnedOrder");
+  await sendInstruction(svm, payer, create, "createOrder");
   return intent;
 }
 

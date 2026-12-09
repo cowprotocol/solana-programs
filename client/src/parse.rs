@@ -9,7 +9,6 @@ use cow_settlement_interface::{
         cancel_order::CancelOrderInput,
         create_buffer::CreateBufferInput,
         create_order::CreateOrderInput,
-        create_settlement_owned_order::CreateSettlementOwnedOrderInput,
         initialize::InitializeInput,
         reclaim_buffer::ReclaimBufferInput,
         reclaim_order::ReclaimOrderInput,
@@ -28,7 +27,6 @@ pub enum ParsedInstruction<'a, A> {
     Initialize(InitializeInput<'a, A>),
     CreateOrder(CreateOrderInput<'a, A>),
     CancelOrder(CancelOrderInput<'a, A>),
-    CreateSettlementOwnedOrder(CreateSettlementOwnedOrderInput<'a, A>),
     CreateBuffer(CreateBufferInput<'a, A>),
     BeginSettle(BeginSettleInput<'a, A>),
     FinalizeSettle(FinalizeSettleInput<'a, A>),
@@ -55,11 +53,6 @@ pub fn parse_instruction<'a, A>(
         }
         SettlementInstruction::CancelOrder => {
             ParsedInstruction::CancelOrder(CancelOrderInput::parse_body(remaining_data, accounts)?)
-        }
-        SettlementInstruction::CreateSettlementOwnedOrder => {
-            ParsedInstruction::CreateSettlementOwnedOrder(
-                CreateSettlementOwnedOrderInput::parse_body(remaining_data, accounts)?,
-            )
         }
         SettlementInstruction::CreateBuffer => ParsedInstruction::CreateBuffer(
             CreateBufferInput::parse_body(remaining_data, accounts)?,
@@ -95,9 +88,8 @@ pub fn parse_instruction<'a, A>(
 mod tests {
     use super::*;
     use crate::instruction::{
-        AddSolver, BeginSettle, CancelOrder, CreateBuffers, CreateOrder,
-        CreateSettlementOwnedOrder, FinalizeSettle, Initialize, InitializedIntent, RemoveSolver,
-        WithdrawNativeSol,
+        AddSolver, BeginSettle, CancelOrder, CreateBuffers, CreateOrder, FinalizeSettle,
+        Initialize, InitializedIntent, RemoveSolver, WithdrawNativeSol,
     };
     use cow_settlement_interface::{
         data::intent::fixtures::sample_intent,
@@ -136,13 +128,6 @@ mod tests {
             SettlementInstruction::CancelOrder => CancelOrder {
                 program_id,
                 owner: intent.owner,
-                created_by: payer,
-                intent: &intent,
-            }
-            .into(),
-            SettlementInstruction::CreateSettlementOwnedOrder => CreateSettlementOwnedOrder {
-                program_id,
-                authority: payer,
                 created_by: payer,
                 intent: &intent,
             }
@@ -231,7 +216,6 @@ mod tests {
             SettlementInstruction::Initialize,
             SettlementInstruction::CreateOrder,
             SettlementInstruction::CancelOrder,
-            SettlementInstruction::CreateSettlementOwnedOrder,
             SettlementInstruction::CreateBuffer,
             SettlementInstruction::BeginSettle,
             SettlementInstruction::FinalizeSettle,
@@ -254,9 +238,6 @@ mod tests {
                 ParsedInstruction::Initialize(_) => SettlementInstruction::Initialize,
                 ParsedInstruction::CreateOrder(_) => SettlementInstruction::CreateOrder,
                 ParsedInstruction::CancelOrder(_) => SettlementInstruction::CancelOrder,
-                ParsedInstruction::CreateSettlementOwnedOrder(_) => {
-                    SettlementInstruction::CreateSettlementOwnedOrder
-                }
                 ParsedInstruction::CreateBuffer(_) => SettlementInstruction::CreateBuffer,
                 ParsedInstruction::BeginSettle(_) => SettlementInstruction::BeginSettle,
                 ParsedInstruction::FinalizeSettle(_) => SettlementInstruction::FinalizeSettle,

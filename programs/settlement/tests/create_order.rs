@@ -58,6 +58,7 @@ fn happy_path_creates_order_pda_with_expected_body() {
         created_by: owner.pubkey(),
         order_pda: pda,
         intent_bytes: encoded,
+        state_pda: None,
     };
     let tx = signed_tx(&svm, &owner, &owner, ix);
     send_transaction_metered(&mut svm, tx, BenchLabel::CreateOrder)
@@ -125,6 +126,7 @@ fn creates_order_with_separate_fee_payers() {
         created_by: created_by.pubkey(),
         order_pda: pda,
         intent_bytes: encoded,
+        state_pda: None,
     }
     .into();
     let tx = Transaction::new_signed_with_payer(
@@ -187,6 +189,7 @@ fn rejects_arbitrary_wrong_pda() {
         created_by: owner.pubkey(),
         order_pda: wrong_pda,
         intent_bytes: encoded,
+        state_pda: None,
     };
     let tx = signed_tx(&svm, &owner, &owner, ix);
 
@@ -211,6 +214,7 @@ fn rejects_non_canonical_bump_pda() {
         created_by: fee_payer.pubkey(),
         order_pda: non_canonical_pda,
         intent_bytes: bytes,
+        state_pda: None,
     };
     let tx = signed_tx(&svm, &fee_payer, &fee_payer, ix);
     common::pda::assert_rejected_as_noncanonical(&mut svm, tx, &non_canonical_pda);
@@ -229,6 +233,7 @@ fn creates_order_when_address_is_prefunded() {
             created_by: fee_payer.pubkey(),
             order_pda: pda,
             intent_bytes: encoded,
+            state_pda: None,
         };
         signed_tx(svm, &fee_payer, &fee_payer, ix)
     });
@@ -247,6 +252,7 @@ fn rejects_recreating_existing_order() {
             created_by: fee_payer.pubkey(),
             order_pda: pda,
             intent_bytes: encoded,
+            state_pda: None,
         };
         signed_tx(svm, &fee_payer, &fee_payer, ix)
     });
@@ -269,6 +275,7 @@ fn rejects_recreating_order_with_a_different_creator() {
         created_by: fee_payer.pubkey(),
         order_pda: pda,
         intent_bytes: encoded,
+        state_pda: None,
     };
     let tx = signed_tx(&svm, &fee_payer, &fee_payer, ix);
     svm.send_transaction(tx)
@@ -284,6 +291,7 @@ fn rejects_recreating_order_with_a_different_creator() {
         created_by: another_fee_payer.pubkey(),
         order_pda: pda,
         intent_bytes: encoded,
+        state_pda: None,
     };
     let tx = signed_tx(&svm, &another_fee_payer, &fee_payer, ix);
     let err = svm
@@ -314,6 +322,7 @@ fn rejects_when_intent_owner_differs_from_signer() {
         created_by: fee_payer.pubkey(),
         order_pda: pda,
         intent_bytes: encoded,
+        state_pda: None,
     };
     let tx = signed_tx(&svm, &fee_payer, &fee_payer, ix);
     let err = svm
@@ -349,6 +358,7 @@ fn rejects_zero_amount() {
             created_by: owner.pubkey(),
             order_pda: pda,
             intent_bytes: encoded,
+            state_pda: None,
         };
         let tx = signed_tx(&svm, &owner, &owner, ix);
         assert_eq!(
@@ -362,5 +372,136 @@ fn rejects_zero_amount() {
             svm.get_account(&pda).is_none(),
             "no order PDA may be left behind by a rejected creation"
         );
+    }
+}
+
+/// Orders owned by the settlement state PDA, created by the
+/// settlement-owned-order authority to sell the fees that accumulate in the
+/// buffer accounts. Settling such an order is covered in
+/// `settle_settlement_owned_order.rs`.
+mod settlement_owned {
+    use crate::common::{
+        assert_instruction_error, order::sample_intent, send_with_signers, setup_init,
+        unique_keypair,
+    };
+    use cow_settlement_client::instruction::{
+        CreateOrder as ClientCreateOrder, CreateSettlementOwnedOrder,
+    };
+
+    use solana_sdk::program_error::ProgramError;
+
+    use super::*;
+
+    #[test]
+    fn places_an_order_owned_by_the_state_pda() {
+        let (mut svm, params) = setup_init();
+
+        let intent = sample_intent(params.state_pda, 0);
+        let ix = CreateSettlementOwnedOrder {
+            program_id: params.program_id,
+            authority: params.settlement_owned_order.pubkey(),
+            created_by: params.payer.pubkey(),
+            intent: &intent,
+        };
+        let tx = signed_tx(&svm, &params.payer, &params.settlement_owned_order, ix);
+        send_transaction_metered(&mut svm, tx, BenchLabel::CreateOrder)
+            .expect("creating a settlement-owned order should succeed");
+
+        let (order_pda, bump) = find_order_pda(&params.program_id, &intent.uid());
+        let account = svm
+            .get_account(&order_pda)
+            .expect("the order PDA should exist after placement");
+        assert_eq!(
+            account.owner, params.program_id,
+            "the order PDA must be owned by the settlement program"
+        );
+        let DecodedOrderAccount {
+            cancelled,
+            amount_withdrawn,
+            amount_received,
+            created_by,
+            intent: decoded_intent,
+            bump: decoded_bump,
+        } = DecodedOrderAccount::try_from(&account.data[..]).expect("the order PDA must decode");
+        assert_eq!(decoded_intent, intent, "the stored intent must match");
+        assert_eq!(
+            decoded_intent.owner, params.state_pda,
+            "the order must be owned by the state PDA"
+        );
+        assert_eq!(
+            created_by,
+            params.payer.pubkey(),
+            "the payer must be recorded as created_by, so the rent refunds to it"
+        );
+        assert!(!cancelled, "a fresh order isn't cancelled");
+        assert_eq!(amount_withdrawn, 0);
+        assert_eq!(amount_received, 0);
+        assert_eq!(decoded_bump, bump);
+    }
+
+    #[test]
+    fn rejects_a_caller_that_is_not_the_settlement_owned_order_authority() {
+        let (mut svm, params) = setup_init();
+        let intent = sample_intent(params.state_pda, 0);
+
+        // An unrelated signer isn't the settlement-owned-order authority recorded in state.
+        let impostor = unique_keypair();
+        let ix = CreateSettlementOwnedOrder {
+            program_id: params.program_id,
+            authority: impostor.pubkey(),
+            created_by: params.payer.pubkey(),
+            intent: &intent,
+        };
+        let result = send_with_signers(&mut svm, &params.payer, &[&impostor], &[ix.into()]);
+        assert_instruction_error(result, SettlementError::UnauthorizedSettlementOwnedOrder);
+    }
+
+    #[test]
+    fn rejects_an_order_owned_by_the_state_pda_without_the_state_pda_account() {
+        let (mut svm, params) = setup_init();
+        let intent = sample_intent(params.state_pda, 0);
+
+        // The plain builder doesn't append the state PDA, so the program can't
+        // look up the settlement-owned-order authority.
+        let ix = ClientCreateOrder {
+            program_id: params.program_id,
+            owner: params.settlement_owned_order.pubkey(),
+            created_by: params.payer.pubkey(),
+            intent: &intent,
+        };
+        let result = send_with_signers(
+            &mut svm,
+            &params.payer,
+            &[&params.settlement_owned_order],
+            &[ix.into()],
+        );
+        // The runtime maps the handler's error to a deprecated
+        // `InstructionError` variant, so go through its code rather than
+        // naming the variant.
+        assert_instruction_error(
+            result,
+            InstructionError::from(u64::from(ProgramError::NotEnoughAccountKeys)),
+        );
+    }
+
+    #[test]
+    fn the_authority_cannot_create_an_order_for_another_owner() {
+        let (mut svm, params) = setup_init();
+        // Owned by an arbitrary account rather than the state PDA.
+        let intent = sample_intent(unique_keypair().pubkey(), 0);
+
+        let ix = CreateSettlementOwnedOrder {
+            program_id: params.program_id,
+            authority: params.settlement_owned_order.pubkey(),
+            created_by: params.payer.pubkey(),
+            intent: &intent,
+        };
+        let result = send_with_signers(
+            &mut svm,
+            &params.payer,
+            &[&params.settlement_owned_order],
+            &[ix.into()],
+        );
+        assert_instruction_error(result, SettlementError::OwnerMismatch);
     }
 }

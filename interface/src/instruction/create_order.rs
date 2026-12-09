@@ -26,6 +26,13 @@ use crate::{data::intent::EncodedOrderIntent, SettlementInstruction};
 /// create orders on behalf of its own PDA can `invoke_signed` into the
 /// settlement program using this instruction directly.
 ///
+/// Orders owned by the settlement state PDA can't be signed for by their
+/// owner. They're created by the
+/// [`SettlementOwnedOrderAuthority`](crate::Role::SettlementOwnedOrderAuthority)
+/// signing as `owner` instead, with `state_pda` supplied so the program can
+/// check it. This is how the fees that accumulate in the buffer accounts are
+/// sold through a regular settlement.
+///
 /// `created_by` funds the new order PDA's rent and is recorded as the
 /// `created_by` address in its body. Keeping it separate from `owner` lets
 /// the rent cost be delegated to another account, which is handy when
@@ -43,9 +50,11 @@ use crate::{data::intent::EncodedOrderIntent, SettlementInstruction};
 /// Wire format: `[discriminator=2, ..intent bytes]`, 1 +
 /// [`EncodedOrderIntent::SIZE`]-bytes.
 /// Required accounts:
-/// `[owner (S), created_by (W,S), order_pda (W), system_program (R)]`.
+/// `[owner (S), created_by (W,S), order_pda (W), system_program (R),
+/// state_pda (R, optional)]`.
 /// The system program needs to be available but doesn't need to be at that
 /// specific position in the instruction, unlike the others.
+/// `state_pda` is only needed to create a settlement-owned order.
 #[derive(Clone, Debug)]
 pub struct CreateOrder {
     pub program_id: Pubkey,
@@ -53,6 +62,7 @@ pub struct CreateOrder {
     pub created_by: Pubkey,
     pub order_pda: Pubkey,
     pub intent_bytes: [u8; EncodedOrderIntent::SIZE],
+    pub state_pda: Option<Pubkey>,
 }
 
 impl From<CreateOrder> for Instruction {
@@ -61,14 +71,18 @@ impl From<CreateOrder> for Instruction {
         data.push(SettlementInstruction::CreateOrder.discriminator());
         data.extend_from_slice(&builder.intent_bytes);
 
+        let mut accounts = vec![
+            AccountMeta::new_readonly(builder.owner, true),
+            AccountMeta::new(builder.created_by, true),
+            AccountMeta::new(builder.order_pda, false),
+            AccountMeta::new_readonly(SYSTEM_PROGRAM_ID, false),
+        ];
+        if let Some(state_pda) = builder.state_pda {
+            accounts.push(AccountMeta::new_readonly(state_pda, false));
+        }
         Instruction {
             program_id: builder.program_id,
-            accounts: vec![
-                AccountMeta::new_readonly(builder.owner, true),
-                AccountMeta::new(builder.created_by, true),
-                AccountMeta::new(builder.order_pda, false),
-                AccountMeta::new_readonly(SYSTEM_PROGRAM_ID, false),
-            ],
+            accounts,
             data,
         }
     }
@@ -80,6 +94,9 @@ pub struct CreateOrderInput<'a, A> {
     pub owner: &'a A,
     pub created_by: &'a A,
     pub order_pda: &'a A,
+    /// The settlement state PDA, needed only to create a settlement-owned
+    /// order.
+    pub state_pda: Option<&'a A>,
 }
 
 impl<'a, A> InstructionInputParsing<'a, A> for CreateOrderInput<'a, A> {
@@ -92,10 +109,11 @@ impl<'a, A> InstructionInputParsing<'a, A> for CreateOrderInput<'a, A> {
             return Err(ProgramError::InvalidInstructionData);
         }
         // Accounts: [owner (S), created_by (W,S), order_pda (W), some other
-        // account]. We check that there are four accounts because the
-        // instruction needs to specify `SYSTEM_PROGRAM_ID` as one of the
-        // signers. It doesn't have to be the fourth though.
-        let [owner, created_by, order_pda, _, ..] = accounts else {
+        // account, state_pda (R, optional)]. We check that there are four
+        // accounts because the instruction needs to specify
+        // `SYSTEM_PROGRAM_ID` as one of the signers. It doesn't have to be the
+        // fourth though.
+        let [owner, created_by, order_pda, _, remaining @ ..] = accounts else {
             return Err(ProgramError::NotEnoughAccountKeys);
         };
 
@@ -107,6 +125,7 @@ impl<'a, A> InstructionInputParsing<'a, A> for CreateOrderInput<'a, A> {
             owner,
             created_by,
             order_pda,
+            state_pda: remaining.first(),
         })
     }
 }
@@ -141,6 +160,7 @@ pub mod fixtures {
             created_by: zero,
             order_pda: zero,
             intent_bytes: *intent_bytes,
+            state_pda: None,
         })
         .data
     }
@@ -150,6 +170,7 @@ pub mod fixtures {
 mod tests {
     use super::fixtures::{default_order_data, valid_intent_bytes, NUM_ACCOUNTS};
     use super::*;
+    use crate::fixtures::pubkey_from_seed;
     use crate::instruction::fixtures::{
         fake_account, fake_account_from_array, fake_sequential_accounts,
     };
@@ -174,6 +195,7 @@ mod tests {
             created_by,
             order_pda,
             intent_bytes,
+            state_pda: None,
         })
         .data;
         let accounts = [
@@ -188,12 +210,37 @@ mod tests {
             owner: derived_owner,
             created_by: derived_created_by,
             order_pda: derived_order_pda,
+            state_pda: derived_state_pda,
         } = CreateOrderInput::parse(&data, &accounts).expect("parse should succeed");
 
         assert_eq!(derived_intent_bytes, intent_bytes);
         assert_eq!(*derived_order_pda.address(), order_pda);
         assert_eq!(*derived_owner.address(), owner);
         assert_eq!(*derived_created_by.address(), created_by);
+        assert!(derived_state_pda.is_none());
+    }
+
+    #[test]
+    fn create_order_input_parses_trailing_state_pda() {
+        let state_pda = pubkey_from_seed("state pda");
+        let data = default_order_data(&valid_intent_bytes());
+        let accounts = [
+            fake_account(pubkey_from_seed("owner")),
+            fake_account(pubkey_from_seed("created_by")),
+            fake_account(pubkey_from_seed("order pda")),
+            fake_account(pubkey_from_seed("system program")),
+            fake_account(state_pda),
+        ];
+
+        let CreateOrderInput {
+            state_pda: derived_state_pda,
+            ..
+        } = CreateOrderInput::parse(&data, &accounts).expect("parse should succeed");
+
+        assert_eq!(
+            derived_state_pda.map(|account| *account.address()),
+            Some(state_pda)
+        );
     }
 
     #[test]
@@ -246,6 +293,7 @@ mod tests {
             created_by,
             order_pda,
             intent_bytes,
+            state_pda: None,
         }
         .into();
 
@@ -268,6 +316,7 @@ mod tests {
             created_by,
             order_pda,
             intent_bytes,
+            state_pda: None,
         }
         .into();
 
@@ -279,5 +328,32 @@ mod tests {
         assert_writable_signer(&accounts[1], created_by);
         assert_writable_nonsigner(&accounts[2], order_pda);
         assert_readonly_nonsigner(&accounts[3], SYSTEM_PROGRAM_ID);
+    }
+
+    #[test]
+    fn instruction_appends_state_pda_when_supplied() {
+        let owner = pubkey_from_seed("owner");
+        let created_by = pubkey_from_seed("created_by");
+        let order_pda = pubkey_from_seed("order pda");
+        let state_pda = pubkey_from_seed("state pda");
+
+        let Instruction { accounts, .. } = CreateOrder {
+            program_id: pubkey_from_seed("program id"),
+            owner,
+            created_by,
+            order_pda,
+            intent_bytes: [0u8; EncodedOrderIntent::SIZE],
+            state_pda: Some(state_pda),
+        }
+        .into();
+
+        assert_eq!(accounts.len(), 5);
+        // The settlement-owned-order authority signs as `owner`; the state
+        // PDA it's checked against is only read.
+        assert_readonly_signer(&accounts[0], owner);
+        assert_writable_signer(&accounts[1], created_by);
+        assert_writable_nonsigner(&accounts[2], order_pda);
+        assert_readonly_nonsigner(&accounts[3], SYSTEM_PROGRAM_ID);
+        assert_readonly_nonsigner(&accounts[4], state_pda);
     }
 }

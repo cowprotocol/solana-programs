@@ -243,7 +243,7 @@
     {
       "name": "create_order",
       "docs": [
-        "Allocates a per-order PDA and writes the initial OrderAccount body.",
+        "Allocates a per-order PDA and writes the initial OrderAccount body. An order owned by the state PDA is created by the SettlementOwnedOrderAuthority instead of its owner. Such orders are used to sell fees accumulated in the buffer accounts through a regular settlement.",
         "order_pda's canonical seeds are [SETTLEMENT_SEED, sha256(intent_bytes), \"order\"]. This is not expressible as a static `pda` entry because the middle seed is a hash of the entire `intent` argument, not a plain field/account reference, which is outside what the PDA-seed grammar can describe."
       ],
       "discriminator": [
@@ -254,7 +254,7 @@
           "name": "owner",
           "signer": true,
           "docs": [
-            "Must match intent.owner; authenticates the order."
+            "Must match intent.owner; authenticates the order. For an order owned by the state PDA, must instead match the settlement_owned_order_authority recorded in state."
           ]
         },
         {
@@ -275,6 +275,41 @@
         {
           "name": "system_program",
           "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "state",
+          "optional": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  116,
+                  116,
+                  108,
+                  101,
+                  109,
+                  101,
+                  110,
+                  116,
+                  32,
+                  118,
+                  48,
+                  46,
+                  53,
+                  32,
+                  32,
+                  32,
+                  32
+                ]
+              }
+            ]
+          },
+          "docs": [
+            "Required only to create an order owned by the state PDA; names the settlement-owned-order authority the signer is checked against. Canonical PDA seeded by SETTLEMENT_SEED alone."
+          ]
         }
       ],
       "args": [
@@ -359,89 +394,6 @@
           "docs": [
             "Required only to cancel an order owned by the state PDA; names the settlement-owned-order authority the signer is checked against. Canonical PDA seeded by SETTLEMENT_SEED alone."
           ]
-        }
-      ],
-      "args": [
-        {
-          "name": "intent",
-          "type": {
-            "defined": {
-              "name": "OrderIntent"
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "create_settlement_owned_order",
-      "docs": [
-        "Create an order on behalf of the state PDA. Used to sell fees accumulated in the buffer accounts through a regular settlement.",
-        "The order isn't authenticated by its owner: the owner is the settlement state PDA, which has no key. The settlement-owned-order authority signs instead, and the program forces intent.owner to be the state PDA, so a settlement-owned order can only sell funds the protocol controls (its buffer balances, which the state PDA owns). Once created it settles through the normal BeginSettle/FinalizeSettle flow.",
-        "order_pda's canonical seeds are [SETTLEMENT_SEED, sha256(intent_bytes), \"order\"]. This is not expressible as a static `pda` entry because the middle seed is a hash of the entire `intent` argument, not a plain field/account reference, which is outside what the PDA-seed grammar can describe."
-      ],
-      "discriminator": [
-        10
-      ],
-      "accounts": [
-        {
-          "name": "authority",
-          "signer": true,
-          "docs": [
-            "Must match the settlement_owned_order_authority recorded in the state PDA; authorizes the order without paying rent."
-          ]
-        },
-        {
-          "name": "created_by",
-          "writable": true,
-          "signer": true,
-          "docs": [
-            "Funds the new order PDA's rent and is recorded as the order's created_by, so ReclaimOrder refunds it there. May be the same account as authority."
-          ]
-        },
-        {
-          "name": "state",
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  115,
-                  101,
-                  116,
-                  116,
-                  108,
-                  101,
-                  109,
-                  101,
-                  110,
-                  116,
-                  32,
-                  118,
-                  48,
-                  46,
-                  53,
-                  32,
-                  32,
-                  32,
-                  32
-                ]
-              }
-            ]
-          },
-          "docs": [
-            "Names the settlement-owned-order authority the signer is checked against and is the owner every settlement-owned order is bound to. Canonical PDA seeded by SETTLEMENT_SEED alone."
-          ]
-        },
-        {
-          "name": "order_pda",
-          "writable": true,
-          "docs": [
-            "See the seed-derivation note above; cannot be auto-derived by IDL-driven tooling."
-          ]
-        },
-        {
-          "name": "system_program",
-          "address": "11111111111111111111111111111111"
         }
       ],
       "args": [
@@ -1348,7 +1300,7 @@
     {
       "code": 7,
       "name": "OwnerMismatch",
-      "msg": "An order-creation instruction's intent owner isn't the owner it must have: the signer for CreateOrder, the settlement state PDA for CreateSettlementOwnedOrder."
+      "msg": "An order-creation instruction's intent owner doesn't match its signer."
     },
     {
       "code": 8,
@@ -1518,7 +1470,7 @@
     {
       "code": 41,
       "name": "UnauthorizedSettlementOwnedOrder",
-      "msg": "CreateSettlementOwnedOrder's settlement-owned-order-authority account isn't a signer, or doesn't match the settlement_owned_order_authority recorded in the settlement state PDA."
+      "msg": "The signer of a CreateOrder or CancelOrder for an order owned by the settlement state PDA doesn't match the settlement_owned_order_authority recorded in the settlement state PDA."
     },
     {
       "code": 42,

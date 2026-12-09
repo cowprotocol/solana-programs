@@ -73,6 +73,7 @@ fn create_order(
         created_by: owner.pubkey(),
         order_pda: pda,
         intent_bytes: encoded,
+        state_pda: None,
     };
     let tx = signed_tx(svm, owner, owner, ix);
     svm.send_transaction(tx)
@@ -107,6 +108,7 @@ fn happy_path_expired_returns_lamports_and_closes_pda() {
         created_by: reclaim_recipient.pubkey(),
         order_pda: pda,
         intent_bytes: encoded_bytes,
+        state_pda: None,
     };
     let tx = signed_tx(&svm, &fee_payer, &reclaim_recipient, ix);
     svm.send_transaction(tx)
@@ -306,6 +308,7 @@ fn recreating_a_reclaimed_order_creates_it_fresh() {
         created_by: other_creator.pubkey(),
         order_pda: pda,
         intent_bytes: encoded,
+        state_pda: None,
     };
     let tx = signed_tx(&svm, &other_creator, &owner, ix);
     svm.send_transaction(tx)
@@ -608,6 +611,7 @@ fn cancellation_blocks_withheld_sponsored_creation() {
             created_by: sponsor.pubkey(),
             order_pda: pda,
             intent_bytes: encoded,
+            state_pda: None,
         },
     );
     svm.send_transaction(signed_tx(
