@@ -6,6 +6,7 @@ use solana_sdk::{
     pubkey::Pubkey,
     transaction::{Transaction, TransactionError},
 };
+use test_utils::{util_account, util_transaction::assert_instruction_error};
 
 /// Find a non-canonical PDA for `seeds` under `program_id`: a bump strictly
 /// below the canonical one that still derives an off-curve address. Such a PDA
@@ -35,7 +36,7 @@ pub fn find_noncanonical_pda<const N: usize>(
 /// fails the CPI with `PrivilegeEscalation` and leaves `pda` uncreated.
 #[track_caller]
 pub fn assert_rejected_as_noncanonical(svm: &mut LiteSVM, tx: Transaction, pda: &Pubkey) {
-    super::assert_instruction_error(
+    assert_instruction_error(
         svm.send_transaction(tx).map_err(|meta| meta.err),
         InstructionError::PrivilegeEscalation,
     );
@@ -106,7 +107,7 @@ pub fn assert_recreate_is_rejected(
     account: &Pubkey,
     make_tx: impl Fn(&LiteSVM) -> Transaction,
 ) {
-    super::assert_instruction_error(
+    assert_instruction_error(
         recreate_leaving_account_unchanged(svm, account, make_tx),
         InstructionError::AccountAlreadyInitialized,
     );
@@ -142,5 +143,5 @@ pub fn assert_security_creation_survives_prefund(
     let created = svm
         .get_account(account)
         .expect("account should exist after creation");
-    super::assert_rent_exempt(svm, &created);
+    util_account::assert_rent_exempt(svm, &created);
 }

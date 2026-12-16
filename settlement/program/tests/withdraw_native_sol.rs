@@ -10,8 +10,11 @@ use cow_settlement_interface::{
 use solana_sdk::signature::Signer;
 
 use crate::common::benchmark::{send_transaction_metered, BenchLabel};
-use crate::common::{
-    assert_instruction_error, buffer, lamports, send_with_signers, InitializedParams,
+use crate::common::{buffer, send_with_signers, InitializedParams};
+use test_utils::{
+    util_account::{self, lamports},
+    util_keys::{unique_keypair, unique_pubkey},
+    util_transaction::assert_instruction_error,
 };
 
 mod common;
@@ -30,7 +33,7 @@ fn happy_path_withdraws_to_a_recipient_chosen_by_the_authority() {
             ..
         },
     ) = common::setup_init();
-    let recipient = common::unique_pubkey();
+    let recipient = unique_pubkey();
     let native_buffer_balance = buffer::add_native_lamports(&mut svm, FUNDING);
     let authority_before = lamports(&svm, &authority.pubkey());
 
@@ -54,7 +57,7 @@ fn happy_path_withdraws_to_a_recipient_chosen_by_the_authority() {
         authority_before,
         "the authority must not be credited when it named someone else"
     );
-    common::assert_rent_exempt(
+    util_account::assert_rent_exempt(
         &svm,
         &svm.get_account(&NATIVE_SOL_BUFFER_PDA)
             .expect("the native SOL buffer must survive the withdrawal"),
@@ -153,7 +156,7 @@ fn rejects_an_unknown_authority() {
         },
     ) = common::setup_init();
     let native_buffer_balance = buffer::add_native_lamports(&mut svm, FUNDING);
-    let impostor = common::unique_keypair();
+    let impostor = unique_keypair();
 
     let ix = WithdrawNativeSol {
         program_id,
@@ -207,7 +210,7 @@ fn assert_overdraw_is_capped(requested: impl FnOnce(u64) -> u64) {
         lamports(&svm, &NATIVE_SOL_BUFFER_PDA),
         native_buffer_balance.strict_sub(FUNDING)
     );
-    common::assert_rent_exempt(
+    util_account::assert_rent_exempt(
         &svm,
         &svm.get_account(&NATIVE_SOL_BUFFER_PDA)
             .expect("the native SOL buffer must survive the capped withdrawal"),
@@ -245,7 +248,7 @@ fn rejects_a_non_canonical_native_sol_buffer() {
             ..
         },
     ) = common::setup_init();
-    let impostor_buffer = common::create_account(&mut svm, &program_id, &[]);
+    let impostor_buffer = util_account::create_account(&mut svm, &program_id, &[]);
     let impostor_funded = lamports(&svm, &impostor_buffer) + FUNDING;
     svm.airdrop(&impostor_buffer, FUNDING)
         .expect("airdrop should succeed");

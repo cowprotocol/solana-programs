@@ -2,7 +2,7 @@
 
 use crate::common::{active_token, token_2022::Extensions};
 
-use super::{send_with_signers, unique_keypair, unique_pubkey};
+use super::send_with_signers;
 use cow_settlement::pda::state::STATE_PDA;
 use cow_settlement_client::cow_settlement_interface::token_program::TokenProgram;
 use litesvm::{types::TransactionMetadata, LiteSVM};
@@ -25,6 +25,10 @@ use spl_token_2022_interface::{
         transfer_checked as transfer_checked_ix,
     },
     state::{Account, Mint as Mint2022},
+};
+use test_utils::{
+    util_account,
+    util_keys::{unique_keypair, unique_pubkey},
 };
 
 /// The token program that owns `account`.
@@ -49,7 +53,7 @@ pub fn create_native_mint(svm: &mut LiteSVM) {
         ..Default::default()
     }
     .pack_into_slice(&mut data);
-    super::create_account_at(
+    util_account::create_account_at(
         svm,
         native_mint::ID,
         &TokenProgram::SplToken.address(),
@@ -68,7 +72,7 @@ pub fn plant_mint(svm: &mut LiteSVM, mint: Pubkey, authority: &Pubkey) {
         ..Default::default()
     }
     .pack_into_slice(&mut data);
-    super::create_account_at(svm, mint, &TokenProgram::SplToken.address(), &data);
+    util_account::create_account_at(svm, mint, &TokenProgram::SplToken.address(), &data);
 }
 
 /// Create a fresh mint under [`active_token::program`], whose mint authority is
@@ -344,7 +348,7 @@ pub fn clone_under_new_program(
         .unwrap_or_else(|| panic!("{account} should exist on-chain"))
         .data;
     let clone = unique_pubkey();
-    super::create_account_at(svm, clone, new_program, &data);
+    util_account::create_account_at(svm, clone, new_program, &data);
     clone
 }
 
@@ -420,7 +424,7 @@ pub fn overwrite_token_account(
         .get_account(&template)
         .expect("the freshly created template exists")
         .data;
-    super::create_account_at(svm, *address, &token_program, &data);
+    util_account::create_account_at(svm, *address, &token_program, &data);
 }
 
 /// Read the mint that `account` holds tokens of.

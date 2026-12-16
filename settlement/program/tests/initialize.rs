@@ -21,10 +21,15 @@ use solana_sdk::{
 };
 
 use crate::common::{
-    assert_instruction_error,
     benchmark::{send_transaction_metered, BenchLabel},
-    pda::find_noncanonical_pda,
-    unique_pubkey, PROGRAM_SO,
+    pda::{
+        assert_recreate_is_rejected, assert_rejected_as_noncanonical,
+        assert_security_creation_survives_prefund, find_noncanonical_pda,
+    },
+    PROGRAM_SO,
+};
+use test_utils::{
+    util_account::lamports, util_keys::unique_pubkey, util_transaction::assert_instruction_error,
 };
 
 mod common;
@@ -109,7 +114,7 @@ fn initialize_with_prefund(account: &Pubkey) {
     let (mut svm, program_id, _) = common::setup();
     svm = svm.with_sigverify(false);
 
-    common::pda::assert_security_creation_survives_prefund(&mut svm, account, |svm| {
+    assert_security_creation_survives_prefund(&mut svm, account, |svm| {
         let ix = Initialize {
             program_id,
             payer: INITIALIZER,
@@ -137,7 +142,7 @@ fn initializer_funds_the_rent_while_another_account_pays_the_fee() {
     let (mut svm, program_id, fee_payer) = common::setup();
     svm = svm.with_sigverify(false);
 
-    let initializer_before = common::lamports(&svm, &INITIALIZER);
+    let initializer_before = lamports(&svm, &INITIALIZER);
 
     let ix = Initialize {
         program_id,
@@ -159,7 +164,7 @@ fn initializer_funds_the_rent_while_another_account_pays_the_fee() {
     let rent = svm.minimum_balance_for_rent_exemption(WIDTH_HEADER)
         + svm.minimum_balance_for_rent_exemption(0);
     assert_eq!(
-        common::lamports(&svm, &INITIALIZER),
+        lamports(&svm, &INITIALIZER),
         initializer_before - rent,
         "initializer should have paid exactly the PDAs' rent",
     );
@@ -261,7 +266,7 @@ fn rejects_arbitrary_wrong_native_sol_buffer() {
     let wrong_buffer = unique_pubkey();
     let tx = initialize_with(&svm, program_id, STATE_PDA, wrong_buffer);
 
-    common::pda::assert_rejected_as_noncanonical(&mut svm, tx, &wrong_buffer);
+    assert_rejected_as_noncanonical(&mut svm, tx, &wrong_buffer);
     assert!(svm.get_account(&STATE_PDA).is_none());
 }
 
@@ -274,7 +279,7 @@ fn rejects_the_native_sol_buffer_of_a_non_canonical_bump() {
         find_noncanonical_pda(&program_id, NATIVE_SOL_BUFFER_PDA_SEEDS);
     let tx = initialize_with(&svm, program_id, STATE_PDA, noncanonical_buffer);
 
-    common::pda::assert_rejected_as_noncanonical(&mut svm, tx, &noncanonical_buffer);
+    assert_rejected_as_noncanonical(&mut svm, tx, &noncanonical_buffer);
     assert!(svm.get_account(&STATE_PDA).is_none());
 }
 
@@ -330,7 +335,7 @@ fn rejects_the_pinned_state_pda_under_an_undeclared_program_id() {
 
     let tx = initialize_at(&svm, undeclared_id, STATE_PDA);
 
-    common::pda::assert_rejected_as_noncanonical(&mut svm, tx, &STATE_PDA);
+    assert_rejected_as_noncanonical(&mut svm, tx, &STATE_PDA);
 }
 
 #[test]
@@ -338,7 +343,7 @@ fn rejects_initializing_twice() {
     let (mut svm, program_id, _) = common::setup();
     svm = svm.with_sigverify(false);
 
-    common::pda::assert_recreate_is_rejected(&mut svm, &STATE_PDA, |svm| {
+    assert_recreate_is_rejected(&mut svm, &STATE_PDA, |svm| {
         let ix = Initialize {
             program_id,
             payer: INITIALIZER,

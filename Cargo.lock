@@ -3399,7 +3399,6 @@ dependencies = [
  "proptest",
  "serde_json",
  "solana-address 2.6.1",
- "solana-address-lookup-table-interface",
  "solana-compute-budget",
  "solana-hash 4.5.0",
  "solana-instruction",
@@ -3408,7 +3407,6 @@ dependencies = [
  "solana-program-pack",
  "solana-pubkey 4.2.1",
  "solana-sdk",
- "solana-sha256-hasher",
  "solana-system-interface 3.2.0",
  "spl-associated-token-account-interface",
  "spl-token-2022-interface 3.1.1",
@@ -6024,7 +6022,9 @@ version = "0.5.4"
 dependencies = [
  "bincode",
  "litesvm",
+ "solana-address-lookup-table-interface",
  "solana-sdk",
+ "solana-sha256-hasher",
 ]
 
 [[package]]

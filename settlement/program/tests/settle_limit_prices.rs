@@ -7,7 +7,6 @@
 //! succeeds or is rejected with the expected error.
 
 use crate::common::{
-    assert_instruction_error_at,
     order::{buy_account, read_order, OrderBuilder},
     send,
     settlement::{build_staged_settlement, stage_order, StagedOrder, BEGIN_INDEX},
@@ -24,6 +23,7 @@ use solana_sdk::{
     signature::{Keypair, Signer},
     transaction::TransactionError,
 };
+use test_utils::util_transaction::assert_instruction_error_at;
 
 mod common;
 

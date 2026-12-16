@@ -4,15 +4,15 @@
 //! order is covered in `settle_settlement_owned_order.rs`.
 
 use crate::common::{
-    assert_instruction_error,
     benchmark::{send_transaction_metered, BenchLabel},
     order::sample_intent,
-    send_with_signers, setup_init, signed_tx, unique_keypair,
+    send_with_signers, setup_init, signed_tx,
 };
 use cow_settlement_client::instruction::CreateSettlementOwnedOrder;
 use cow_settlement_client::pda::order::DecodedOrderAccount;
 use cow_settlement_interface::{pda::order::find_order_pda, SettlementError};
 use solana_sdk::signer::Signer;
+use test_utils::{util_keys::unique_keypair, util_transaction::assert_instruction_error};
 
 mod common;
 

@@ -17,6 +17,7 @@ use std::cell::Cell;
 use crate::common::assemble_tx;
 
 use super::token_2022::Extensions;
+use test_utils::util_keys::unique_pubkey;
 
 thread_local! {
     /// The token program [`program`] reports, scoped to one test by
@@ -115,9 +116,9 @@ fn verify_active_token_macro_effectiveness() {
     assert_ne!(program(), TokenProgram::SplToken);
 
     let (svm, _program_id, payer) = crate::common::setup();
-    let untouched = crate::common::unique_pubkey();
+    let untouched = unique_pubkey();
     let instructions = [Instruction {
-        program_id: crate::common::unique_pubkey(),
+        program_id: unique_pubkey(),
         accounts: vec![
             AccountMeta::new_readonly(TokenProgram::SplToken.address(), false),
             AccountMeta::new_readonly(untouched, false),

@@ -7,7 +7,6 @@ use crate::common::{
     settlement::{BEGIN_INDEX, FINALIZE_INDEX},
     setup_settle_ready, token,
     token_2022::Extensions,
-    unique_pubkey,
 };
 use cow_settlement_client::cow_settlement_interface::{data::intent::OrderIntent, Instruction};
 use cow_settlement_client::instruction::{
@@ -19,6 +18,7 @@ use solana_sdk::{
     signature::{Keypair, Signer},
     transaction::{Transaction, TransactionError},
 };
+use test_utils::util_keys::unique_pubkey;
 
 mod common;
 

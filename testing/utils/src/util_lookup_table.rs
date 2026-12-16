@@ -1,4 +1,4 @@
-//! Address Lookup Table helpers for the settlement integration tests.
+//! Address Lookup Table helpers for integration tests.
 
 use std::borrow::Cow;
 
@@ -14,6 +14,8 @@ use solana_sdk::{
     signature::{Keypair, Signer},
     transaction::{TransactionError, VersionedTransaction},
 };
+
+use crate::util_account;
 
 /// Seed an Address Lookup Table holding `addresses` directly into the SVM,
 /// bypassing the lookup-table program normal flow of first running the Create
@@ -41,7 +43,7 @@ fn seed_lookup_table(svm: &mut LiteSVM, addresses: Vec<Pubkey>) -> AddressLookup
     }
     .serialize_for_tests()
     .expect("lookup table serializes");
-    let key = super::create_account(svm, &address_lookup_table_program::id(), &data);
+    let key = util_account::create_account(svm, &address_lookup_table_program::id(), &data);
     AddressLookupTableAccount { key, addresses }
 }
 
@@ -57,11 +59,7 @@ fn seed_lookup_table(svm: &mut LiteSVM, addresses: Vec<Pubkey>) -> AddressLookup
 ///
 /// This code is loosely based on:
 /// <https://solana.com/developers/guides/advanced/lookup-tables#how-to-use-an-address-lookup-table-in-a-transaction>
-pub fn lookup_table_tx(
-    svm: &mut LiteSVM,
-    payer: &Keypair,
-    ix: impl Into<Instruction>,
-) -> VersionedTransaction {
+pub fn tx(svm: &mut LiteSVM, payer: &Keypair, ix: impl Into<Instruction>) -> VersionedTransaction {
     let ix = ix.into();
     let table_addresses = ix.accounts.iter().map(|meta| meta.pubkey).collect();
     let lookup_table = seed_lookup_table(svm, table_addresses);
@@ -83,7 +81,7 @@ pub fn lookup_table_tx(
 /// `build_tx` is asked for the transaction handling `n` items and must build one
 /// the program rejects (throwaway, non-canonical PDAs, say), so that a probe
 /// which does reach execution leaves no state behind.
-pub fn max_items_via_lookup_table(
+pub fn max_items(
     svm: &mut LiteSVM,
     mut build_tx: impl FnMut(&mut LiteSVM, usize) -> VersionedTransaction,
 ) -> usize {

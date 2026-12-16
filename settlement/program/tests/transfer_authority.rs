@@ -13,10 +13,10 @@ use solana_sdk::{
 };
 
 use crate::common::{
-    assert_instruction_error,
     benchmark::{send_transaction_metered, BenchLabel},
     setup_init, signed_tx, InitializedParams,
 };
+use test_utils::{util_keys::unique_keypair, util_transaction::assert_instruction_error};
 
 mod common;
 
@@ -37,7 +37,7 @@ fn assert_transfers_authority(
     role: Role,
     signer: &Keypair,
 ) {
-    let new_authority = common::unique_keypair();
+    let new_authority = unique_keypair();
 
     let transfer = TransferAuthority {
         program_id: params.program_id,
@@ -64,7 +64,7 @@ fn assert_transfer_rejected(
     role: Role,
     signer: &Keypair,
 ) {
-    let new_authority = common::unique_keypair();
+    let new_authority = unique_keypair();
 
     let transfer = TransferAuthority {
         program_id: params.program_id,
@@ -169,7 +169,7 @@ fn signer_must_sign_the_transaction() {
             ..
         },
     ) = setup_init();
-    let new_manager = common::unique_keypair();
+    let new_manager = unique_keypair();
 
     let mut ix: Instruction = TransferAuthority {
         program_id,
@@ -201,7 +201,7 @@ fn rejects_out_of_bounds_role_id() {
             ..
         },
     ) = setup_init();
-    let new_authority = common::unique_keypair();
+    let new_authority = unique_keypair();
 
     let mut ix: Instruction = TransferAuthority {
         program_id,
@@ -221,8 +221,8 @@ fn rejects_out_of_bounds_role_id() {
 fn transferring_against_uninitialized_state_pda_fails() {
     // No `Initialize`, so the canonical state PDA holds no account data.
     let (mut svm, program_id, payer) = common::setup();
-    let signer = common::unique_keypair();
-    let new_authority = common::unique_keypair();
+    let signer = unique_keypair();
+    let new_authority = unique_keypair();
 
     let transfer = TransferAuthority {
         program_id,

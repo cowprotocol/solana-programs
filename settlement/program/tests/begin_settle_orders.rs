@@ -18,15 +18,14 @@
 //! whose output is a properly built instruction.
 
 use crate::common::{
-    assert_instruction_error_at,
     benchmark::BenchLabel,
-    buffer, create_account,
+    buffer,
     order::{
         buy_account, buy_mint, create_order_pda, sample_intent, settlable_intent, OrderBuilder,
     },
-    replace_first_matching_account, send, send_metered, set_unix_timestamp,
+    send, send_metered,
     settlement::{build_settlement, BEGIN_INDEX, FINALIZE_INDEX},
-    setup_settle_ready, token, unique_pubkey,
+    setup_settle_ready, token,
 };
 use cow_settlement::pda::state::STATE_PDA;
 use cow_settlement_client::cow_settlement_interface::{
@@ -50,6 +49,10 @@ use solana_sdk::{
     pubkey::Pubkey,
     signature::{Keypair, Signer},
     transaction::{Transaction, TransactionError},
+};
+use test_utils::{
+    util_account, util_clock::set_unix_timestamp, util_instruction::replace_first_matching_account,
+    util_keys::unique_pubkey, util_transaction::assert_instruction_error_at,
 };
 
 mod common;
@@ -215,7 +218,7 @@ fn rejects_wrong_stored_bump() {
     }
     .encode();
 
-    common::create_account_at(&mut svm, order_pda, &program_id, &data);
+    util_account::create_account_at(&mut svm, order_pda, &program_id, &data);
 
     let instructions = settle_and_pay(
         &mut svm,
@@ -259,7 +262,7 @@ fn rejects_fabricated_program_owned_account() {
     .encode();
     // A program-owned account holding a valid order body (canonical bump
     // included), but sitting at an address that isn't the canonical order PDA.
-    let fake_order = create_account(&mut svm, &program_id, &body);
+    let fake_order = util_account::create_account(&mut svm, &program_id, &body);
 
     let begin = BeginSettleRaw {
         program_id,
@@ -451,7 +454,7 @@ fn rejects_sell_account_under_a_unsupported_token_program() {
     common::token::fund_and_delegate(&mut svm, &payer, &account, amount);
 
     // We clone the previous mint but assign it to a fake program
-    let fake_token_program = create_account(&mut svm, &payer.pubkey(), &[]);
+    let fake_token_program = util_account::create_account(&mut svm, &payer.pubkey(), &[]);
     let sell_mint = common::token::clone_under_new_program(&mut svm, &mint, &fake_token_program);
     // We replace the mint of the previous account with the new mint
     let mut token =
@@ -461,7 +464,7 @@ fn rejects_sell_account_under_a_unsupported_token_program() {
     let mut data = vec![0u8; litesvm_token::spl_token::state::Account::LEN];
     token.pack_into_slice(&mut data);
     let sell_token_account = unique_pubkey();
-    common::create_account_at(&mut svm, sell_token_account, &unique_pubkey(), &data);
+    util_account::create_account_at(&mut svm, sell_token_account, &unique_pubkey(), &data);
 
     let intent = OrderIntent {
         sell: TokenAsset {
@@ -657,7 +660,7 @@ fn rejects_cancelled_order() {
     }
     .encode();
 
-    common::create_account_at(&mut svm, order_pda, &program_id, &data);
+    util_account::create_account_at(&mut svm, order_pda, &program_id, &data);
 
     let instructions = settle_and_pay(
         &mut svm,

@@ -10,13 +10,12 @@
 //! signed by the settlement state PDA that owns them.
 
 use crate::common::{
-    assert_instruction_error_at,
     benchmark::BenchLabel,
-    buffer, create_account,
+    buffer,
     order::{buy_account, buy_mint, create_order_pda, settlable_intent, OrderBuilder},
-    replace_first_matching_account, send, send_metered,
+    send, send_metered,
     settlement::{build_matching_settlement, build_settlement, BEGIN_INDEX, FINALIZE_INDEX},
-    setup_settle_ready, token, unique_pubkey,
+    setup_settle_ready, token,
 };
 use cow_settlement::pda::state::STATE_PDA;
 use cow_settlement_client::instruction::{FinalizeSettle, FinalizedIntent};
@@ -33,6 +32,10 @@ use litesvm_token::spl_token::error::TokenError;
 use solana_sdk::{
     instruction::InstructionError, program_error::ProgramError, pubkey::Pubkey, signer::Signer,
     transaction::TransactionError,
+};
+use test_utils::{
+    util_account, util_instruction::replace_first_matching_account, util_keys::unique_pubkey,
+    util_transaction::assert_instruction_error_at,
 };
 
 mod common;
@@ -371,7 +374,7 @@ fn rejects_buy_account_under_a_unsupported_token_program() {
     let (mut svm, program_id, payer, solver) = setup_settle_ready();
     let settlable = settlable_intent(&mut svm, &payer, payer.pubkey(), 0);
 
-    let fake_token_program = create_account(&mut svm, &payer.pubkey(), &[]);
+    let fake_token_program = util_account::create_account(&mut svm, &payer.pubkey(), &[]);
     let impostor =
         token::clone_under_new_program(&mut svm, &buy_account(&settlable), &fake_token_program);
 

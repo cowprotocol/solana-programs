@@ -16,13 +16,18 @@ use solana_sdk::{
 };
 
 use crate::common::{
-    assert_instruction_error,
     benchmark::{send_transaction_metered, BenchLabel},
     buffer,
     order::{buy_account, buy_mint, read_order, OrderBuilder},
     send,
     settlement::{build_staged_settlement, stage_order, StagedOrder},
-    signed_tx, token, unique_keypair, unique_pubkey,
+    signed_tx, token,
+};
+use test_utils::{
+    util_account::lamports,
+    util_clock::set_unix_timestamp,
+    util_keys::{unique_keypair, unique_pubkey},
+    util_transaction::assert_instruction_error,
 };
 
 mod common;
@@ -119,9 +124,9 @@ fn happy_path_expired_returns_lamports_and_closes_pda() {
 
     assert!(svm.get_account(&pda).is_some(), "order PDA must exist");
 
-    let reclaim_recipient_before = common::lamports(&svm, &reclaim_recipient.pubkey());
+    let reclaim_recipient_before = lamports(&svm, &reclaim_recipient.pubkey());
 
-    common::set_unix_timestamp(&mut svm, (VALID_TO + 1).into());
+    set_unix_timestamp(&mut svm, (VALID_TO + 1).into());
 
     let ix = ReclaimOrder {
         program_id,
@@ -141,7 +146,7 @@ fn happy_path_expired_returns_lamports_and_closes_pda() {
     );
 
     // Reclaim recipient account received all lamports that were in the order pda; it paid no tx fees.
-    let reclaim_recipient_after = common::lamports(&svm, &reclaim_recipient.pubkey());
+    let reclaim_recipient_after = lamports(&svm, &reclaim_recipient.pubkey());
     assert_eq!(
         reclaim_recipient_after - reclaim_recipient_before,
         pda_rent + extra_lamports,
@@ -161,7 +166,7 @@ fn perform_reclaim_while_unexpired(
     // Taken from the order itself rather than from `VALID_TO`, so the clock the
     // transaction runs at can't drift from the order it's reclaiming.
     let valid_to = i64::from(read_order(svm, pda).intent.valid_to);
-    common::set_unix_timestamp(svm, valid_to);
+    set_unix_timestamp(svm, valid_to);
 
     let ix = ReclaimOrder {
         program_id: *program_id,
@@ -228,7 +233,7 @@ fn rejects_when_order_not_yet_expired() {
     let intent = reclaim_sample_intent(owner.pubkey());
     let pda = create_order(&mut svm, &program_id, &owner, &intent);
 
-    common::set_unix_timestamp(&mut svm, VALID_TO as i64); // technically this is the last valid timestamp
+    set_unix_timestamp(&mut svm, VALID_TO as i64); // technically this is the last valid timestamp
 
     let ix = ReclaimOrder {
         program_id,
@@ -280,7 +285,7 @@ fn recreating_a_reclaimed_order_creates_it_fresh() {
 
     // Closing the PDA clears all on-chain account data, so the same order can be
     // recreated afterwards.
-    common::set_unix_timestamp(&mut svm, (VALID_TO + 1).into());
+    set_unix_timestamp(&mut svm, (VALID_TO + 1).into());
     let ix = ReclaimOrder {
         program_id,
         order_pda: pda,
@@ -330,7 +335,7 @@ fn rejects_when_reclaim_recipient_mismatch() {
     let intent = reclaim_sample_intent(owner.pubkey());
     let pda = create_order(&mut svm, &program_id, &owner, &intent);
 
-    common::set_unix_timestamp(&mut svm, (VALID_TO + 1).into());
+    set_unix_timestamp(&mut svm, (VALID_TO + 1).into());
 
     let wrong_recipient = unique_pubkey();
     let ix = ReclaimOrder {
@@ -443,7 +448,7 @@ fn reclaim_mid_settlement_succeeds() {
 
     // The `payer` that created the order signs nothing here and pays no fee (the
     // solver does), so its balance moves by the returned rent alone.
-    let payer_before = common::lamports(&svm, &payer.pubkey());
+    let payer_before = lamports(&svm, &payer.pubkey());
     send(&mut svm, &solver, &instructions)
         .expect("reclaiming a just-filled order mid-settlement should succeed");
 
@@ -452,7 +457,7 @@ fn reclaim_mid_settlement_succeeds() {
         "order PDA must be closed by the mid-settlement reclaim"
     );
     assert_eq!(
-        common::lamports(&svm, &payer.pubkey()) - payer_before,
+        lamports(&svm, &payer.pubkey()) - payer_before,
         pda_rent,
         "the order's creator must receive the closed PDA's rent"
     );
@@ -476,7 +481,7 @@ fn rejects_unexpired_cancelled_order_reclaim_by_non_owner() {
     });
     let attacker = unique_keypair();
     svm.airdrop(&attacker.pubkey(), 1_000_000_000).unwrap();
-    common::set_unix_timestamp(&mut svm, i64::from(VALID_TO));
+    set_unix_timestamp(&mut svm, i64::from(VALID_TO));
 
     let reclaim = ReclaimOrder {
         program_id,
@@ -502,7 +507,7 @@ fn rejects_unexpired_cancelled_order_reclaim_without_owner_signature() {
     });
     let attacker = unique_keypair();
     svm.airdrop(&attacker.pubkey(), 1_000_000_000).unwrap();
-    common::set_unix_timestamp(&mut svm, i64::from(VALID_TO));
+    set_unix_timestamp(&mut svm, i64::from(VALID_TO));
 
     let mut reclaim = ReclaimOrder {
         program_id,
@@ -536,7 +541,7 @@ fn rejects_unexpired_cancelled_order_reclaim_without_owner_account() {
     });
     let attacker = unique_keypair();
     svm.airdrop(&attacker.pubkey(), 1_000_000_000).unwrap();
-    common::set_unix_timestamp(&mut svm, i64::from(VALID_TO));
+    set_unix_timestamp(&mut svm, i64::from(VALID_TO));
 
     let reclaim = ReclaimOrder {
         program_id,
@@ -571,7 +576,7 @@ fn expired_cancelled_order_is_permissionlessly_reclaimable() {
             ..order
         });
         svm.airdrop(&reclaimer.pubkey(), 1_000_000_000).unwrap();
-        common::set_unix_timestamp(&mut svm, i64::from(VALID_TO + 1));
+        set_unix_timestamp(&mut svm, i64::from(VALID_TO + 1));
         let reclaim = ReclaimOrder {
             program_id,
             order_pda: pda,
@@ -624,7 +629,7 @@ fn cancellation_blocks_withheld_sponsored_creation() {
         },
     ))
     .expect("cancellation must create a tombstone before creation lands");
-    common::set_unix_timestamp(&mut svm, i64::from(VALID_TO - 1));
+    set_unix_timestamp(&mut svm, i64::from(VALID_TO - 1));
     let tombstone = svm.get_account(&pda).unwrap();
     let reclaim = ReclaimOrder {
         program_id,

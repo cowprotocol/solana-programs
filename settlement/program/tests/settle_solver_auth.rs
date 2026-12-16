@@ -8,10 +8,11 @@ use cow_settlement_client::instruction::BeginSettle;
 use solana_sdk::{pubkey::Pubkey, signature::Signer, transaction::Transaction};
 
 use crate::common::{
-    assert_instruction_error_at, register_solver,
+    register_solver,
     settlement::{build_matching_settlement, BEGIN_INDEX},
-    setup_init, unique_keypair,
+    setup_init,
 };
+use test_utils::{util_keys::unique_keypair, util_transaction::assert_instruction_error_at};
 
 mod common;
 

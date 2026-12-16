@@ -20,11 +20,15 @@ use solana_sdk::{
 };
 
 use crate::common::{
-    assert_instruction_error, assert_rent_exempt,
     benchmark::{send_transaction_metered, BenchLabel},
-    create_account,
     order::{read_order, sample_intent},
-    send_with_signers, setup_init, strip_signer, unique_keypair, unique_pubkey, InitializedParams,
+    send_with_signers, setup_init, InitializedParams,
+};
+use test_utils::{
+    util_account,
+    util_instruction::strip_signer,
+    util_keys::{unique_keypair, unique_pubkey},
+    util_transaction::assert_instruction_error,
 };
 
 mod common;
@@ -188,7 +192,7 @@ impl Fixture {
             expected.encode(),
             "the order must be cancelled and otherwise as placed"
         );
-        assert_rent_exempt(&self.svm, &account);
+        util_account::assert_rent_exempt(&self.svm, &account);
     }
 
     /// Send the cancellation, expecting it to fail with `expected` and to leave
@@ -257,7 +261,7 @@ impl Fixture {
             .svm
             .get_account(&STATE_PDA)
             .expect("state account must exist after initialization");
-        let copy = create_account(&mut self.svm, &state.owner, &state.data);
+        let copy = util_account::create_account(&mut self.svm, &state.owner, &state.data);
         assert_eq!(
             self.cancel.state_pda.replace(copy),
             Some(STATE_PDA),

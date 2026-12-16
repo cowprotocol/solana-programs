@@ -17,11 +17,15 @@ use solana_sdk::{
 use solana_system_interface::MAX_PERMITTED_DATA_LENGTH;
 
 use crate::common::{
-    assert_instruction_error,
     benchmark::{send_transaction_metered, BenchLabel},
-    create_account_at, lamports, setup_init,
+    setup_init,
     state::solvers,
-    unique_keypair, InitializedParams,
+    InitializedParams,
+};
+use test_utils::{
+    util_account::{self, lamports},
+    util_keys::unique_keypair,
+    util_transaction::assert_instruction_error,
 };
 
 mod common;
@@ -237,7 +241,7 @@ fn rejects_growing_beyond_the_max_account_size() {
         .expect("state PDA exists")
         .data;
     data.resize(MAX_PERMITTED_DATA_LENGTH as usize, 0);
-    create_account_at(&mut svm, params.state_pda, &params.program_id, &data);
+    util_account::create_account_at(&mut svm, params.state_pda, &params.program_id, &data);
 
     let solver = unique_keypair().pubkey();
     let tx = add_solver_tx(&svm, &params, &solver);

@@ -6,17 +6,17 @@
 //! account the state PDA owns, so it can never reach user funds.
 
 use crate::common::{
-    assert_instruction_error,
     benchmark::BenchLabel,
     buffer,
     order::{buy_account, buy_mint, read_order, OrderBuilder},
     register_solver, send, send_metered,
     settlement::{build_staged_settlement, StagedOrder},
-    setup_init, token, unique_keypair,
+    setup_init, token,
 };
 use cow_settlement_client::instruction::Pull;
 use cow_settlement_interface::{pda::order::find_order_pda, SettlementError};
 use solana_sdk::signer::Signer;
+use test_utils::{util_keys::unique_keypair, util_transaction::assert_instruction_error};
 
 mod common;
 

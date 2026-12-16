@@ -18,7 +18,13 @@ use crate::common::active_token;
 use crate::common::benchmark::{send_transaction_metered, BenchLabel};
 use crate::common::buffer::ensure_buffer_exists;
 use crate::common::token_2022::Extensions;
-use crate::common::{assert_instruction_error, unique_pubkey, InitializedParams};
+use crate::common::InitializedParams;
+use test_utils::{
+    util_account::lamports,
+    util_keys::{unique_keypair, unique_pubkey},
+    util_lookup_table,
+    util_transaction::assert_instruction_error,
+};
 
 mod common;
 
@@ -34,7 +40,7 @@ fn happy_path_reclaims_to_a_recipient_chosen_by_the_authority() {
             ..
         },
     ) = common::setup_init();
-    let recipient = common::unique_keypair().pubkey();
+    let recipient = unique_keypair().pubkey();
 
     let mint = common::token::create_mint(&mut svm, &payer);
     let buffer_pda = ensure_buffer_exists(&mut svm, &program_id, &payer, &mint);
@@ -43,8 +49,8 @@ fn happy_path_reclaims_to_a_recipient_chosen_by_the_authority() {
         .get_account(&buffer_pda)
         .expect("buffer must exist before reclaim")
         .lamports;
-    let authority_lamports_before = common::lamports(&svm, &reclaim_authority.pubkey());
-    let recipient_lamports_before = common::lamports(&svm, &recipient);
+    let authority_lamports_before = lamports(&svm, &reclaim_authority.pubkey());
+    let recipient_lamports_before = lamports(&svm, &recipient);
 
     let ix = ReclaimBuffer {
         program_id,
@@ -62,12 +68,12 @@ fn happy_path_reclaims_to_a_recipient_chosen_by_the_authority() {
         "buffer PDA must be closed after reclaim"
     );
     assert_eq!(
-        common::lamports(&svm, &recipient) - recipient_lamports_before,
+        lamports(&svm, &recipient) - recipient_lamports_before,
         buffer_lamports_before,
         "the chosen recipient must receive exactly the buffer's rent lamports"
     );
     assert_eq!(
-        common::lamports(&svm, &reclaim_authority.pubkey()),
+        lamports(&svm, &reclaim_authority.pubkey()),
         authority_lamports_before,
         "reclaim_authority must not be credited when it named someone else"
     );
@@ -93,7 +99,7 @@ fn happy_path_reclaims_empty_buffer_to_the_authority_itself() {
         .get_account(&buffer_pda)
         .expect("buffer must exist before reclaim")
         .lamports;
-    let reclaim_authority_lamports_before = common::lamports(&svm, &reclaim_authority.pubkey());
+    let reclaim_authority_lamports_before = lamports(&svm, &reclaim_authority.pubkey());
 
     let ix = ReclaimBuffer {
         program_id,
@@ -111,7 +117,7 @@ fn happy_path_reclaims_empty_buffer_to_the_authority_itself() {
         "buffer PDA must be closed after reclaim"
     );
     assert_eq!(
-        common::lamports(&svm, &reclaim_authority.pubkey()) - reclaim_authority_lamports_before,
+        lamports(&svm, &reclaim_authority.pubkey()) - reclaim_authority_lamports_before,
         buffer_lamports_before,
         "reclaim_authority must receive exactly the buffer's rent lamports"
     );
@@ -145,7 +151,7 @@ fn funded_buffer_within_limit_is_burned_and_closed() {
         .get_account(&buffer_pda)
         .expect("buffer must exist before reclaim")
         .lamports;
-    let reclaim_authority_lamports_before = common::lamports(&svm, &reclaim_authority.pubkey());
+    let reclaim_authority_lamports_before = lamports(&svm, &reclaim_authority.pubkey());
 
     let ix = ReclaimBuffer {
         program_id,
@@ -163,7 +169,7 @@ fn funded_buffer_within_limit_is_burned_and_closed() {
         "buffer PDA must be closed once its balance is burned"
     );
     assert_eq!(
-        common::lamports(&svm, &reclaim_authority.pubkey()) - reclaim_authority_lamports_before,
+        lamports(&svm, &reclaim_authority.pubkey()) - reclaim_authority_lamports_before,
         buffer_lamports_before,
         "reclaim_authority must receive exactly the closed buffer's rent lamports"
     );
@@ -479,7 +485,7 @@ fn rejects_the_same_buffer_twice_in_one_instruction() {
 
     let mint = common::token::create_mint(&mut svm, &payer);
     ensure_buffer_exists(&mut svm, &program_id, &payer, &mint);
-    let recipient = common::unique_keypair().pubkey();
+    let recipient = unique_keypair().pubkey();
 
     let ix = ReclaimBuffer {
         program_id,
@@ -574,7 +580,7 @@ fn rejects_when_signer_is_not_the_configured_reclaim_authority() {
             program_id, payer, ..
         },
     ) = common::setup_init();
-    let impostor = common::unique_keypair();
+    let impostor = unique_keypair();
     svm.airdrop(&impostor.pubkey(), 1_000_000_000)
         .expect("airdrop should succeed");
 
@@ -610,7 +616,7 @@ fn rejects_when_the_reclaim_authority_does_not_sign() {
             ..
         },
     ) = common::setup_init();
-    let recipient = common::unique_keypair().pubkey();
+    let recipient = unique_keypair().pubkey();
 
     let mint = common::token::create_mint(&mut svm, &payer);
     let buffer_pda = ensure_buffer_exists(&mut svm, &program_id, &payer, &mint);
@@ -653,7 +659,7 @@ fn buffer_whose_mint_was_reopened(
     payer: &Keypair,
     reopen: impl FnOnce(&mut LiteSVM, &Keypair, &Keypair),
 ) -> (Pubkey, Pubkey) {
-    let mint_keypair = common::unique_keypair();
+    let mint_keypair = unique_keypair();
     let mint = common::token::create_mint_at_under(
         svm,
         payer,
@@ -700,7 +706,7 @@ fn reclaims_a_buffer_whose_mint_was_reopened_with_another_extension() {
         .get_account(&buffer_pda)
         .expect("buffer must exist before reclaim")
         .lamports;
-    let recipient_before = common::lamports(&svm, &reclaim_authority.pubkey());
+    let recipient_before = lamports(&svm, &reclaim_authority.pubkey());
 
     let ix = ReclaimBuffer {
         program_id,
@@ -718,7 +724,7 @@ fn reclaims_a_buffer_whose_mint_was_reopened_with_another_extension() {
         "buffer PDA must be closed after reclaim"
     );
     assert_eq!(
-        common::lamports(&svm, &reclaim_authority.pubkey()) - recipient_before,
+        lamports(&svm, &reclaim_authority.pubkey()) - recipient_before,
         buffer_lamports_before,
         "the rent of a buffer stranded by a reopened mint must still be recoverable"
     );
@@ -762,7 +768,7 @@ fn reclaims_a_buffer_whose_mint_was_reopened_as_a_legacy_mint() {
         .get_account(&buffer_pda)
         .expect("buffer must exist before reclaim")
         .lamports;
-    let recipient_before = common::lamports(&svm, &reclaim_authority.pubkey());
+    let recipient_before = lamports(&svm, &reclaim_authority.pubkey());
 
     let ix = ReclaimBuffer {
         program_id,
@@ -780,7 +786,7 @@ fn reclaims_a_buffer_whose_mint_was_reopened_as_a_legacy_mint() {
         "buffer PDA must be closed after reclaim"
     );
     assert_eq!(
-        common::lamports(&svm, &reclaim_authority.pubkey()) - recipient_before,
+        lamports(&svm, &reclaim_authority.pubkey()) - recipient_before,
         buffer_lamports_before,
         "the rent of a buffer whose mint turned legacy must still be recoverable"
     );
@@ -791,7 +797,7 @@ fn max_buffers_reclaim_via_lookup_table(
     program_id: &Pubkey,
     reclaim_authority: &Keypair,
 ) -> usize {
-    common::lookup_table::max_items_via_lookup_table(svm, |svm, n| {
+    util_lookup_table::max_items(svm, |svm, n| {
         let buffers: Vec<(Pubkey, Pubkey, u64)> = (0..n)
             .map(|_| (unique_pubkey(), unique_pubkey(), 0))
             .collect();
@@ -803,7 +809,7 @@ fn max_buffers_reclaim_via_lookup_table(
             token_program: active_token::address(),
             buffers: &buffers,
         };
-        common::lookup_table::lookup_table_tx(svm, reclaim_authority, ix)
+        util_lookup_table::tx(svm, reclaim_authority, ix)
     })
 }
 
@@ -881,7 +887,7 @@ fn max_buffers_in_one_instruction() {
 
     // Every buffer is empty, so a zero limit closes each without burning.
     let reclaim_mints: Vec<(Pubkey, u64)> = mints.iter().map(|mint| (*mint, 0)).collect();
-    let authority_before = common::lamports(&svm, &reclaim_authority.pubkey());
+    let authority_before = lamports(&svm, &reclaim_authority.pubkey());
     let ix = ReclaimBuffer {
         program_id,
         reclaim_authority: reclaim_authority.pubkey(),
@@ -889,7 +895,7 @@ fn max_buffers_in_one_instruction() {
         token_program: active_token::program(),
         mints: &reclaim_mints,
     };
-    let tx = common::lookup_table::lookup_table_tx(&mut svm, &reclaim_authority, ix);
+    let tx = util_lookup_table::tx(&mut svm, &reclaim_authority, ix);
     let txresult = send_transaction_metered(&mut svm, tx, BenchLabel::ReclaimBuffer)
         .expect("a transaction filled to the buffer limit should succeed");
 
@@ -901,7 +907,7 @@ fn max_buffers_in_one_instruction() {
         );
     }
     assert_eq!(
-        common::lamports(&svm, &reclaim_authority.pubkey()) + txresult.fee - authority_before,
+        lamports(&svm, &reclaim_authority.pubkey()) + txresult.fee - authority_before,
         reclaimable_rent,
         "the recipient must receive the rent of every closed buffer"
     );

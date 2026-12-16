@@ -18,8 +18,9 @@ use solana_sdk::{
 
 use crate::common::{
     benchmark::{send_transaction_metered, BenchLabel},
-    signed_tx, unique_pubkey,
+    signed_tx,
 };
+use test_utils::{util_account::lamports, util_keys::unique_pubkey};
 
 mod common;
 
@@ -115,9 +116,9 @@ fn creates_order_with_separate_fee_payers() {
     let intent = sample_intent(owner.pubkey());
     let (encoded, pda, bump) = encode_and_derive(&intent, &program_id);
 
-    let fee_payer_before = common::lamports(&svm, &fee_payer.pubkey());
-    let owner_before = common::lamports(&svm, &owner.pubkey());
-    let created_by_before = common::lamports(&svm, &created_by.pubkey());
+    let fee_payer_before = lamports(&svm, &fee_payer.pubkey());
+    let owner_before = lamports(&svm, &owner.pubkey());
+    let created_by_before = lamports(&svm, &created_by.pubkey());
 
     let ix = CreateOrder {
         program_id,
@@ -137,9 +138,9 @@ fn creates_order_with_separate_fee_payers() {
         .send_transaction(tx)
         .expect("create_order should succeed");
 
-    let fee_payer_after = common::lamports(&svm, &fee_payer.pubkey());
-    let owner_after = common::lamports(&svm, &owner.pubkey());
-    let created_by_after = common::lamports(&svm, &created_by.pubkey());
+    let fee_payer_after = lamports(&svm, &fee_payer.pubkey());
+    let owner_after = lamports(&svm, &owner.pubkey());
+    let created_by_after = lamports(&svm, &created_by.pubkey());
 
     let rent = svm.minimum_balance_for_rent_exemption(SIZE);
 

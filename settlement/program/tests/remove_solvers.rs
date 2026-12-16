@@ -17,11 +17,15 @@ use solana_sdk::{
 };
 
 use crate::common::{
-    assert_instruction_error,
     benchmark::{send_transaction_metered, BenchLabel},
-    lamports, setup_init,
+    setup_init,
     state::solvers,
-    unique_keypair, unique_pubkey, InitializedParams,
+    InitializedParams,
+};
+use test_utils::{
+    util_account::lamports,
+    util_keys::{unique_keypair, unique_pubkey},
+    util_transaction::assert_instruction_error,
 };
 
 mod common;
