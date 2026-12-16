@@ -24,7 +24,7 @@ A Node.JS runtime is also necessary for generating client libraries from the IDL
 
 Common dev tasks are exposed via [`just`](https://just.systems/) recipes (see `Justfile`).
 Most package managers provide this package, see [list of available Just packages](https://just.systems/man/en/packages.html).
-Run `just --list` to see what's available.
+Run `just` to see what's available. Recipes specific to one program are grouped in its module, e.g., `just settlement::deploy`.
 
 ## Repository layout
 
@@ -42,7 +42,7 @@ The repository is a Cargo workspace following the program / client / interface s
 Build the on-chain program (produces `target/deploy/cow_settlement.so`):
 
 ```sh
-just build-program
+just settlement::build
 ```
 
 Build everything except IDL client libraries (workspace crates plus the on-chain program):
@@ -84,7 +84,7 @@ Requires [Docker](https://docs.docker.com/engine/install/).
 The program bakes in the address it will be deployed at, chosen at build time, so pass the target deployment as `$ENV` (either `prod` for production or `barn` for staging):
 
 ```sh
-just build-verified "$ENV"
+just settlement::build-verified "$ENV"
 ```
 
 Verified builds are only available for the committed `prod` and `barn` addresses, since one can't pass build flags to a verified build process.
@@ -98,12 +98,12 @@ You will need a **deployer keypair** — a Solana wallet funded with enough SOL 
 > Do not fund the program address itself. Only the deployer wallet needs SOL.
 
 There are two environments, each pinned to its own fixed address: barn (staging, used for testing) and prod (production, the actual contract).
-Deploy either with `just deploy "$ENV" …`, where `$ENV` is `barn` or `prod`.
+Deploy either with `just settlement::deploy "$ENV" …`, where `$ENV` is `barn` or `prod`.
 
 The recipe refuses to run unless the keypair/address you pass resolves to that environment's committed address.
 It covers both a first-time deploy and an upgrade, and finishes by running the `initialize` script (a no-op if the program is already initialized).
 
-For a one-off build at an arbitrary address use [`just deploy-at`](#devnet--one-off-example).
+For a one-off build at an arbitrary address use [`just settlement::deploy-at`](#devnet--one-off-example).
 
 In the case of a first deployment, the deployer must be `B6acm3swJK9pJ7fe4i4GQgP7x5A3RndvsdV2bKhcA1i5`, otherwise initialization fails.
 
@@ -116,7 +116,7 @@ The program only works at the specified hardcoded addresses (either `PROD_ID` or
 Pass the program keypair file as the first argument. Solana derives the program address from it and registers the deployer as the upgrade authority:
 
 ```sh
-just deploy "$ENV" "$PROGRAM_KEYFILE" "$DEPLOYER_KEYFILE"
+just settlement::deploy "$ENV" "$PROGRAM_KEYFILE" "$DEPLOYER_KEYFILE"
 ```
 
 ### Upgrading an existing program
@@ -127,7 +127,7 @@ just deploy "$ENV" "$PROGRAM_KEYFILE" "$DEPLOYER_KEYFILE"
 Pass the program's public key (address) as the first argument. The deployer wallet must already be the upgrade authority:
 
 ```sh
-just deploy "$ENV" "$PROGRAM_ID" "$DEPLOYER_KEYFILE"
+just settlement::deploy "$ENV" "$PROGRAM_ID" "$DEPLOYER_KEYFILE"
 ```
 
 ### Verifying the deployment on-chain
@@ -137,7 +137,7 @@ Since we use verified builds, we can have our program marked as verified on vari
 To do so, run this once the program is deployed and the matching source is pushed to the public repository:
 
 ```sh
-just verify "$ENV" "$PROGRAM_ID" "$DEPLOYER_KEYFILE" <optional-commit-hash>
+just settlement::verify "$ENV" "$PROGRAM_ID" "$DEPLOYER_KEYFILE" <optional-commit-hash>
 ```
 
 - `$ENV`: the environment it was built for (`prod` or `barn`).
@@ -148,7 +148,7 @@ just verify "$ENV" "$PROGRAM_ID" "$DEPLOYER_KEYFILE" <optional-commit-hash>
 If the upgrade authority is a multisig (e.g. Squads), print the transaction it has to execute instead:
 
 ```sh
-just verify-multisig "$ENV" "$PROGRAM_ID" "$MULTISIG_VAULT"
+just settlement::verify-multisig "$ENV" "$PROGRAM_ID" "$MULTISIG_VAULT"
 ```
 
 Run the multisig command with the deployed commit checked out.
@@ -183,7 +183,7 @@ cargo publish
 
 ```sh
 solana config set --url devnet
-just deploy-at "$PROGRAM_KEYFILE" "$DEPLOYER_KEYFILE"
+just settlement::deploy-at "$PROGRAM_KEYFILE" "$DEPLOYER_KEYFILE"
 ```
 
 `$PROGRAM_KEYFILE` may be an address in the case of an upgrade.

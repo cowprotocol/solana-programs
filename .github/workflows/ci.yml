@@ -110,7 +110,7 @@ jobs:
         # would hang the job.
         env:
           COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
-        run: just test-js-client
+        run: just settlement::test-js-client
 
   fmt-check:
     runs-on: ubuntu-latest
@@ -131,7 +131,7 @@ jobs:
       - name: Format check JS client
         env:
           COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
-        run: just fmt-check-js-client
+        run: just settlement::fmt-check-js-client
 
       - name: Squads client is up to date
         env:
@@ -189,7 +189,7 @@ jobs:
       - name: Verify build
         run: |
           set -o pipefail
-          just build-verified prod | tee /tmp/build-verified.log
+          just settlement::build-verified prod | tee /tmp/build-verified.log
           echo "Reproducible build hash: $(tail -1 /tmp/build-verified.log)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload program artifact

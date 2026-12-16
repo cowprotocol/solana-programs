@@ -1,0 +1,61 @@
+# The settlement program's cargo library name (the on-chain artifact is `<library_name>.so`).
+library_name := "cow_settlement"
+# The program crate's manifest, relative to the repository root.
+manifest := "settlement/program/Cargo.toml"
+
+import '../dev/program.just'
+
+# Deploy (or upgrade) the committed settlement program for `env` (prod/barn).
+deploy env programid keypair: (require-env env) install-solana-verify
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd "{{justfile_directory()}}"
+    feature_arg=$({{just_executable()}} feature-args {{env}})
+    case "{{env}}" in
+        prod) expected=$(sed -n 's/.*declare_id!("\([^"]*\)").*/\1/p' settlement/interface/src/lib.rs) ;;
+        barn) expected=$(sed -n 's/.*BARN_ID.*from_str_const("\([^"]*\)").*/\1/p' settlement/interface/src/lib.rs) ;;
+    esac
+    [ -n "$expected" ] || { echo "could not parse the {{env}} address from settlement/interface/src/lib.rs" >&2; exit 1; }
+    target=$(solana address --keypair "{{programid}}" 2>/dev/null || echo "{{programid}}")
+    if [ "$target" != "$expected" ]; then
+        echo "refusing to deploy {{env}}: $target is not the {{env}} address ($expected)" >&2
+        exit 1
+    fi
+    {{solana_verify}} build --library-name {{library_name}} -- ${feature_arg:+"$feature_arg"}
+    solana program deploy ./target/deploy/{{library_name}}.so --program-id {{programid}} --keypair {{keypair}}
+    cargo run -p cow-test-cli -- --program-id "$target" --keypair "{{keypair}}" initialize
+
+# Deploy (or upgrade) an ad-hoc program baked for the address of `programid`.
+deploy-at programid keypair:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd "{{justfile_directory()}}"
+    target=$(solana address --keypair "{{programid}}" 2>/dev/null || echo "{{programid}}")
+    SETTLEMENT_PROGRAM_ID="$target" cargo build-sbf --manifest-path {{manifest}}
+    solana program deploy ./target/deploy/{{library_name}}.so --program-id {{programid}} --keypair {{keypair}}
+    cargo run -p cow-test-cli -- --program-id "$target" --keypair "{{keypair}}" initialize
+
+# Builds the JS/TS client from IDL.
+[working-directory: 'idl']
+@generate-js-client:
+    corepack pnpm install --frozen-lockfile
+    node generate.mjs
+
+# Run the JS client's tests.
+[working-directory: 'idl/client/js']
+@test-js-client: build generate-js-client
+    corepack pnpm install --frozen-lockfile
+    corepack pnpm exec vitest run
+
+    # Needed because some tests rely on typescript generating errors if a type changes
+    corepack pnpm run typecheck
+
+# Format the JS client with prettier.
+[working-directory: 'idl/client/js']
+fmt-js-client:
+    corepack pnpm install --frozen-lockfile && corepack pnpm exec prettier --write .
+
+# Check that the JS client is formatted.
+[working-directory: 'idl/client/js']
+fmt-check-js-client:
+    corepack pnpm install --frozen-lockfile && corepack pnpm exec prettier --check .
