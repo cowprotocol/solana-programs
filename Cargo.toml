@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["test-cli", "settlement/client", "settlement/interface", "settlement/program", "testing/cpi-caller"]
+members = ["test-cli", "settlement/client", "settlement/interface", "settlement/program", "testing/cpi-caller", "testing/utils"]
 
 [workspace.package]
 version = "0.5.4"
@@ -72,6 +72,7 @@ spl-token = "9"
 spl-token-2022-interface = "3"
 spl-token-interface = "3"
 syn = { version = "2", features = ["full"] }
+test-utils = { path = "testing/utils" }
 thiserror = "2"
 
 [workspace.metadata.cli]

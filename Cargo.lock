@@ -3385,7 +3385,6 @@ name = "settlement"
 version = "0.5.4"
 dependencies = [
  "arrayref",
- "bincode",
  "const-crypto",
  "cow-settlement-client 0.5.4",
  "cow-settlement-interface 0.5.4",
@@ -3414,6 +3413,7 @@ dependencies = [
  "spl-associated-token-account-interface",
  "spl-token-2022-interface 3.1.1",
  "syn 2.0.119",
+ "test-utils",
 ]
 
 [[package]]
@@ -6016,6 +6016,15 @@ name = "test-cpi-caller"
 version = "0.5.4"
 dependencies = [
  "pinocchio",
+]
+
+[[package]]
+name = "test-utils"
+version = "0.5.4"
+dependencies = [
+ "bincode",
+ "litesvm",
+ "solana-sdk",
 ]
 
 [[package]]

@@ -60,7 +60,7 @@ test-idl-generated: test-js-client
     # Needed because some tests rely on typescript generating errors if a type changes
     corepack pnpm run typecheck
 
-# Each test outputs its consumption during test execution to a series of target/bench-report/*.jsonl files.
+# Each test outputs its consumption during test execution to a series of target/bench-report/settlement/*.jsonl files.
 # Assembles into a single `settlement/bench-report.json`
 bench: build-program build-test-programs
     #!/usr/bin/env bash
@@ -70,7 +70,7 @@ bench: build-program build-test-programs
 
 
     shopt -s nullglob
-    shards=(target/bench-report/*.jsonl)
+    shards=(target/bench-report/settlement/*.jsonl)
     if [[ ${#shards[@]} -eq 0 ]]; then
         echo "no compute-unit measurements recorded" >&2
         exit 1
