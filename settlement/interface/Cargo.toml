@@ -4,11 +4,11 @@ version = "0.5.4"
 edition.workspace = true
 description = "Account layouts, PDA derivations, and instruction builders for the CoW Protocol Solana settlement program."
 documentation = "https://docs.rs/cow-settlement-interface"
-readme.workspace = true
+readme = "../README.md"
 homepage.workspace = true
 repository.workspace = true
 license.workspace = true
-keywords.workspace = true
+keywords = ["solana", "cow-protocol", "defi", "trading", "settlement"]
 categories = ["api-bindings", "cryptography::cryptocurrencies", "finance"]
 publish = true
 

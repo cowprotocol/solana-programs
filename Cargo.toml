@@ -9,12 +9,12 @@ edition = "2021"
 # Most crates in this repository use MIT or Apache-2.0 dual license.
 license = "MIT OR Apache-2.0"
 
-# Inherited `readme` paths are resolved relative to the workspace root, so every
-# published crate points at the repository-level README.
+# Inherited `readme` paths are resolved relative to the workspace root, so crates
+# without a README of their own point at the repository-level README.
 readme = "README.md"
 repository = "https://github.com/cowprotocol/solana-programs"
 homepage = "https://cow.fi"
-keywords = ["solana", "cow-protocol", "defi", "trading", "settlement"]
+keywords = ["solana", "cow-protocol", "defi", "trading"]
 
 [workspace.dependencies]
 anyhow = "1"
@@ -80,7 +80,7 @@ solana = "4.0.3"
 
 [workspace.lints.clippy]
 # Promote arithmetic side effect lint to hard error.
-# The settlement program (and related crates) need to do safe integer
+# The on-chain programs (and related crates) need to do safe integer
 # manipulation. This lint makes sure that we're aware of overflow-underflow
 # issues in arithmetic operations.
 # https://rust-lang.github.io/rust-clippy/master/index.html#arithmetic_side_effects
@@ -93,10 +93,10 @@ arithmetic_side_effects = "deny"
 # via `check-cfg` matches the pattern used by official SPL programs (e.g.
 # https://github.com/solana-program/address-lookup-table program/Cargo.toml).
 #
-# Only the `settlement/program` crate actually uses this. This workaround sits
-# at the workspace level only because Cargo doesn't currently allow combining
+# Only the on-chain program crates actually use this. This workaround sits at
+# the workspace level only because Cargo doesn't currently allow combining
 # `[lints] workspace = true` with crate-local `[lints.rust.*]`. Once that
-# changes, this can be moved to `settlement/program/Cargo.toml`.
+# changes, this can be moved to the program crates' `Cargo.toml`.
 # https://github.com/rust-lang/cargo/issues/13157
 [workspace.lints.rust.unexpected_cfgs]
 level = "warn"
