@@ -15,6 +15,6 @@ pub const CPI_CALLER_SO: &str = concat!(
 pub fn setup(svm: &mut LiteSVM) -> Pubkey {
     let cpi_caller_id = unique_pubkey();
     svm.add_program_from_file(cpi_caller_id, CPI_CALLER_SO)
-        .expect("test-cpi-caller .so not found, run `just build-program` first");
+        .expect("test-cpi-caller .so not found, run `just build-test-programs` first");
     cpi_caller_id
 }
