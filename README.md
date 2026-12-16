@@ -6,14 +6,14 @@ This repository hosts the Solana implementation. The protocol is also live on Et
 
 ## Audit
 
-The settlement program was audited by [Neodyme](https://neodyme.io). The report is in [`audits/`](./audits).
+The settlement program was audited by [Neodyme](https://neodyme.io). The report is in [`settlement/audits/`](./settlement/audits).
 
 ## Design
 
-The design of the program is documented in [DESIGN.md](./DESIGN.md).
+The design of the program is documented in [DESIGN.md](./settlement/DESIGN.md).
 It contains a high-level technical description of what the program does and points out meaningful differences from the [Ethereum implementation](https://github.com/cowprotocol/contracts).
 
-The security design is documented in [SECURITY_DESIGN.md](./SECURITY_DESIGN.md).
+The security design is documented in [SECURITY_DESIGN.md](./settlement/SECURITY_DESIGN.md).
 It lays out the security properties the program aims to guarantee, the trust scope, the privileged roles, and what is explicitly not guaranteed.
 
 ## Development
@@ -30,11 +30,11 @@ Run `just --list` to see what's available.
 
 The repository is a Cargo workspace following the program / client / interface split:
 
-- [`interface/`](./interface): shared types and the `Instruction` builders. Depends only on the lightweight crates so it can be consumed from both on-chain and off-chain code.
-- [`programs/settlement/`](./programs/settlement): the on-chain settlement program.
-  - [`programs/settlement/idl/`](./programs/settlement/idl): the IDL of the settlement program and its generated associated client libraries.
-    - [`programs/settlement/idl/client/js/`](./programs/settlement/idl/client/js/): A Typescript client generated from the IDL
-- [`client/`](./client): off-chain client helpers that re-export the builders from `interface` and add small convenience wrappers.
+- [`settlement/interface/`](./settlement/interface): shared types and the `Instruction` builders. Depends only on the lightweight crates so it can be consumed from both on-chain and off-chain code.
+- [`settlement/program/`](./settlement/program): the on-chain settlement program.
+  - [`settlement/idl/`](./settlement/idl): the IDL of the settlement program and its generated associated client libraries.
+    - [`settlement/idl/client/js/`](./settlement/idl/client/js/): A Typescript client generated from the IDL
+- [`settlement/client/`](./settlement/client): off-chain client helpers that re-export the builders from `interface` and add small convenience wrappers.
 
 
 ### How to build
@@ -202,7 +202,7 @@ You can use the settle CLI for a smoke test of the programs after a release. See
 - Follow the instruction to [bump the versions in the project](#bump-the-versions-in-the-project) *by at least a minor version*.
 - Generate new accounts (`for env in prod barn; do solana-keygen new --no-bip39-passphrase -o "../deploy-v$VERSION-$env.json"; done`). These will be the addresses of the new deployment.
 - Store the newly generated accounts in 1password (under "Settlement account by version").
-- Update the production address in `solana_pubkey::declare_id!` and `BARN_ID` in `interface/src/lib.rs` to the newly generated addresses (search and replace).
+- Update the production address in `solana_pubkey::declare_id!` and `BARN_ID` in `settlement/interface/src/lib.rs` to the newly generated addresses (search and replace).
 - Update the state PDA bytes in the IDL (use the test to see the bytes to change).
 - Commit the code changes resulting from the steps above (excluding the key of the generated account).
 - Switch your network to devnet (`solana config set --url devnet`).
@@ -246,8 +246,8 @@ perl -i -pe '
 ' ./Cargo.toml
 # IDL metadata
 perl -i -pe 's/^(\s*)"version": "[^"]*"/$1"version": "$ENV{VERSION}"/' \
-  ./programs/settlement/idl/cow_settlement.json \
-  ./programs/settlement/idl/client/js/package.json
+  ./settlement/idl/cow_settlement.json \
+  ./settlement/idl/client/js/package.json
 just build
 ```
 
@@ -258,7 +258,7 @@ Block explorers will then use the IDL to show decoded transactions to the user.
 
 ```sh
 PROGRAM_ID="the IDL will be registered for the program at the address specified in this string"
-npx @solana-program/program-metadata@v0.9.3 write idl "$PROGRAM_ID" ./programs/settlement/idl/cow_settlement.json --keypair "$DEPLOYER_KEYFILE"
+npx @solana-program/program-metadata@v0.9.3 write idl "$PROGRAM_ID" ./settlement/idl/cow_settlement.json --keypair "$DEPLOYER_KEYFILE"
 ```
 
 The IDL is only available for the `prod` environment.

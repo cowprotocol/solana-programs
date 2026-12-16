@@ -16,108 +16,108 @@ pub struct Source {
 }
 
 pub const PDA_MOD_RS: Source = Source {
-    display: "interface/src/pda/mod.rs",
-    text: include_str!("../../../../interface/src/pda/mod.rs"),
+    display: "settlement/interface/src/pda/mod.rs",
+    text: include_str!("../../../interface/src/pda/mod.rs"),
 };
 
 pub const ERROR_RS: Source = Source {
-    display: "interface/src/error.rs",
-    text: include_str!("../../../../interface/src/error.rs"),
+    display: "settlement/interface/src/error.rs",
+    text: include_str!("../../../interface/src/error.rs"),
 };
 
 pub const ROLE_RS: Source = Source {
-    display: "interface/src/role.rs",
-    text: include_str!("../../../../interface/src/role.rs"),
+    display: "settlement/interface/src/role.rs",
+    text: include_str!("../../../interface/src/role.rs"),
 };
 
 pub const INSTRUCTION_MOD_RS: Source = Source {
-    display: "interface/src/instruction/mod.rs",
-    text: include_str!("../../../../interface/src/instruction/mod.rs"),
+    display: "settlement/interface/src/instruction/mod.rs",
+    text: include_str!("../../../interface/src/instruction/mod.rs"),
 };
 
 pub const INTENT_RS: Source = Source {
-    display: "interface/src/data/intent.rs",
-    text: include_str!("../../../../interface/src/data/intent.rs"),
+    display: "settlement/interface/src/data/intent.rs",
+    text: include_str!("../../../interface/src/data/intent.rs"),
 };
 
 // The on-chain order account's byte layout lives in
-// `interface/src/data/order.rs` as the zero-copy `OrderAccount` accessor, a
-// tuple struct with no named fields for `syn` to read. Its field-by-field
-// mirror is the client's decoded snapshot, so the IDL account layout is read
-// from there.
+// `settlement/interface/src/data/order.rs` as the zero-copy `OrderAccount`
+// accessor, a tuple struct with no named fields for `syn` to read. Its
+// field-by-field mirror is the client's decoded snapshot, so the IDL account
+// layout is read from there.
 pub const CLIENT_ORDER_RS: Source = Source {
-    display: "client/src/pda/order.rs",
-    text: include_str!("../../../../client/src/pda/order.rs"),
+    display: "settlement/client/src/pda/order.rs",
+    text: include_str!("../../../client/src/pda/order.rs"),
 };
 
 pub const STATE_RS: Source = Source {
-    display: "interface/src/data/state.rs",
-    text: include_str!("../../../../interface/src/data/state.rs"),
+    display: "settlement/interface/src/data/state.rs",
+    text: include_str!("../../../interface/src/data/state.rs"),
 };
 
 pub const INITIALIZE_RS: Source = Source {
-    display: "interface/src/instruction/initialize.rs",
-    text: include_str!("../../../../interface/src/instruction/initialize.rs"),
+    display: "settlement/interface/src/instruction/initialize.rs",
+    text: include_str!("../../../interface/src/instruction/initialize.rs"),
 };
 
 pub const CREATE_BUFFER_RS: Source = Source {
-    display: "interface/src/instruction/create_buffer.rs",
-    text: include_str!("../../../../interface/src/instruction/create_buffer.rs"),
+    display: "settlement/interface/src/instruction/create_buffer.rs",
+    text: include_str!("../../../interface/src/instruction/create_buffer.rs"),
 };
 
 pub const CREATE_ORDER_RS: Source = Source {
-    display: "interface/src/instruction/create_order.rs",
-    text: include_str!("../../../../interface/src/instruction/create_order.rs"),
+    display: "settlement/interface/src/instruction/create_order.rs",
+    text: include_str!("../../../interface/src/instruction/create_order.rs"),
 };
 
 pub const CREATE_SETTLEMENT_OWNED_ORDER_RS: Source = Source {
-    display: "interface/src/instruction/create_settlement_owned_order.rs",
-    text: include_str!("../../../../interface/src/instruction/create_settlement_owned_order.rs"),
+    display: "settlement/interface/src/instruction/create_settlement_owned_order.rs",
+    text: include_str!("../../../interface/src/instruction/create_settlement_owned_order.rs"),
 };
 
 pub const CANCEL_ORDER_RS: Source = Source {
-    display: "interface/src/instruction/cancel_order.rs",
-    text: include_str!("../../../../interface/src/instruction/cancel_order.rs"),
+    display: "settlement/interface/src/instruction/cancel_order.rs",
+    text: include_str!("../../../interface/src/instruction/cancel_order.rs"),
 };
 
 pub const BEGIN_SETTLE_RS: Source = Source {
-    display: "interface/src/instruction/settle/begin.rs",
-    text: include_str!("../../../../interface/src/instruction/settle/begin.rs"),
+    display: "settlement/interface/src/instruction/settle/begin.rs",
+    text: include_str!("../../../interface/src/instruction/settle/begin.rs"),
 };
 
 pub const FINALIZE_SETTLE_RS: Source = Source {
-    display: "interface/src/instruction/settle/finalize.rs",
-    text: include_str!("../../../../interface/src/instruction/settle/finalize.rs"),
+    display: "settlement/interface/src/instruction/settle/finalize.rs",
+    text: include_str!("../../../interface/src/instruction/settle/finalize.rs"),
 };
 
 pub const RECLAIM_ORDER_RS: Source = Source {
-    display: "interface/src/instruction/reclaim_order.rs",
-    text: include_str!("../../../../interface/src/instruction/reclaim_order.rs"),
+    display: "settlement/interface/src/instruction/reclaim_order.rs",
+    text: include_str!("../../../interface/src/instruction/reclaim_order.rs"),
 };
 
 pub const RECLAIM_BUFFER_RS: Source = Source {
-    display: "interface/src/instruction/reclaim_buffer.rs",
-    text: include_str!("../../../../interface/src/instruction/reclaim_buffer.rs"),
+    display: "settlement/interface/src/instruction/reclaim_buffer.rs",
+    text: include_str!("../../../interface/src/instruction/reclaim_buffer.rs"),
 };
 
 pub const TRANSFER_AUTHORITY_RS: Source = Source {
-    display: "interface/src/instruction/transfer_authority.rs",
-    text: include_str!("../../../../interface/src/instruction/transfer_authority.rs"),
+    display: "settlement/interface/src/instruction/transfer_authority.rs",
+    text: include_str!("../../../interface/src/instruction/transfer_authority.rs"),
 };
 
 pub const ADD_SOLVER_RS: Source = Source {
-    display: "interface/src/instruction/add_solver.rs",
-    text: include_str!("../../../../interface/src/instruction/add_solver.rs"),
+    display: "settlement/interface/src/instruction/add_solver.rs",
+    text: include_str!("../../../interface/src/instruction/add_solver.rs"),
 };
 
 pub const REMOVE_SOLVER_RS: Source = Source {
-    display: "interface/src/instruction/remove_solver.rs",
-    text: include_str!("../../../../interface/src/instruction/remove_solver.rs"),
+    display: "settlement/interface/src/instruction/remove_solver.rs",
+    text: include_str!("../../../interface/src/instruction/remove_solver.rs"),
 };
 
 pub const WITHDRAW_NATIVE_SOL_RS: Source = Source {
-    display: "interface/src/instruction/withdraw_native_sol.rs",
-    text: include_str!("../../../../interface/src/instruction/withdraw_native_sol.rs"),
+    display: "settlement/interface/src/instruction/withdraw_native_sol.rs",
+    text: include_str!("../../../interface/src/instruction/withdraw_native_sol.rs"),
 };
 
 impl Source {

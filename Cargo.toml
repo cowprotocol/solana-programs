@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["test-cli", "client", "interface", "programs/settlement", "programs/test/cpi-caller"]
+members = ["test-cli", "settlement/client", "settlement/interface", "settlement/program", "testing/cpi-caller"]
 
 [workspace.package]
 version = "0.5.4"
@@ -42,8 +42,8 @@ pinocchio-token = "0.7"
 pinocchio-token-2022 = "0.4"
 proptest = "1"
 serde_json = { version = "1", features = ["preserve_order"] }
-cow-settlement-client = { path = "client", version = "0.5.4" }
-cow-settlement-interface = { path = "interface", version = "0.5.4" }
+cow-settlement-client = { path = "settlement/client", version = "0.5.4" }
+cow-settlement-interface = { path = "settlement/interface", version = "0.5.4" }
 solana-account-info = "3"
 solana-account-view = "2"
 # Held below 2.7 on purpose. solana-address 2.7 switched to wincode 0.6, but the
@@ -91,10 +91,10 @@ arithmetic_side_effects = "deny"
 # via `check-cfg` matches the pattern used by official SPL programs (e.g.
 # https://github.com/solana-program/address-lookup-table program/Cargo.toml).
 #
-# Only the `programs/settlement` crate actually uses this. This workaround sits
+# Only the `settlement/program` crate actually uses this. This workaround sits
 # at the workspace level only because Cargo doesn't currently allow combining
 # `[lints] workspace = true` with crate-local `[lints.rust.*]`. Once that
-# changes, this can be moved to `programs/settlement/Cargo.toml`.
+# changes, this can be moved to `settlement/program/Cargo.toml`.
 # https://github.com/rust-lang/cargo/issues/13157
 [workspace.lints.rust.unexpected_cfgs]
 level = "warn"

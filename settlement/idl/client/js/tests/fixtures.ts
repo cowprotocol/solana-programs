@@ -28,7 +28,7 @@ import IDL from "../src/generated/idl.json" with { type: "json" };
 
 export const COW_SETTLEMENT_SO_PATH = path.join(
   import.meta.dirname,
-  "../../../../../../target/deploy/cow_settlement.so",
+  "../../../../../target/deploy/cow_settlement.so",
 );
 
 /// A fresh LiteSVM with the settlement program deployed under its canonical address.

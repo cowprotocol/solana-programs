@@ -5,7 +5,7 @@ import { encodeFlags } from "../src/order";
 
 const address = (byte: number) => getAddressDecoder().decode(new Uint8Array(32).fill(byte));
 
-// Same as used in Rust (interface/src/data/intent.rs)
+// Same as used in Rust (settlement/interface/src/data/intent.rs)
 const SAMPLE_INTENT: OrderIntentArgs = {
   owner: address(0x11),
   sellTokenAccount: address(0x22),
@@ -22,7 +22,7 @@ const SAMPLE_INTENT: OrderIntentArgs = {
   appData: new Uint8Array(32).fill(0x66),
 };
 
-// `uid_digest_regression` in interface/src/data/intent.rs.
+// `uid_digest_regression` in settlement/interface/src/data/intent.rs.
 const SAMPLE_UID = "fa1b214e3167f3fdae13ba61f6d2f97975d5b8185912a46a7182a59aba07a3c2";
 
 const hex = (bytes: Uint8Array) =>

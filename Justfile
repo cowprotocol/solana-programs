@@ -18,11 +18,11 @@ install-solana-verify:
 
 # Build the on-chain settlement program (.so) for Solana prod.
 build-program:
-    cargo build-sbf --manifest-path programs/settlement/Cargo.toml
+    cargo build-sbf --manifest-path settlement/program/Cargo.toml
 
 # Build supplementary test programs (.so)
 build-test-programs:
-    cargo build-sbf --manifest-path programs/test/cpi-caller/Cargo.toml
+    cargo build-sbf --manifest-path testing/cpi-caller/Cargo.toml
 
 # Build everything: host-side workspace crates plus the on-chain program.
 build: build-program
@@ -32,7 +32,7 @@ build: build-program
 generate: generate-js-client generate-squads-client
 
 # Builds the JS/TS client from IDL.
-[working-directory: 'programs/settlement/idl']
+[working-directory: 'settlement/idl']
 @generate-js-client:
     corepack pnpm install --frozen-lockfile
     node generate.mjs
@@ -52,7 +52,7 @@ test: build-program build-test-programs
 test-idl-generated: test-js-client
 
 # Run the JS client's tests
-[working-directory: 'programs/settlement/idl/client/js']
+[working-directory: 'settlement/idl/client/js']
 @test-js-client: build-program generate-js-client
     corepack pnpm install --frozen-lockfile
     corepack pnpm exec vitest run
@@ -61,7 +61,7 @@ test-idl-generated: test-js-client
     corepack pnpm run typecheck
 
 # Each test outputs its consumption during test execution to a series of target/bench-report/*.jsonl files.
-# Assembles into a single `bench-report.json`
+# Assembles into a single `settlement/bench-report.json`
 bench: build-program build-test-programs
     #!/usr/bin/env bash
     set -euo pipefail
@@ -81,7 +81,7 @@ bench: build-program build-test-programs
         "accounts": (map({(.label): .accounts}) | add),
         "transaction_bytes": (map({(.label): .transaction_bytes}) | add)
     }' "${shards[@]}" \
-        > bench-report.json
+        > settlement/bench-report.json
 
 # Format the source code.
 fmt:
@@ -92,12 +92,12 @@ fmt-check:
     cargo fmt -- --check
 
 # Format the JS client with prettier.
-[working-directory: 'programs/settlement/idl/client/js']
+[working-directory: 'settlement/idl/client/js']
 fmt-js-client:
     corepack pnpm install --frozen-lockfile && corepack pnpm exec prettier --write .
 
 # Check that the JS client is formatted.
-[working-directory: 'programs/settlement/idl/client/js']
+[working-directory: 'settlement/idl/client/js']
 fmt-check-js-client:
     corepack pnpm install --frozen-lockfile && corepack pnpm exec prettier --check .
 
@@ -141,10 +141,10 @@ deploy env programid keypair: (require-env env) install-solana-verify
     set -euo pipefail
     feature_arg=$({{just_executable()}} feature-args {{env}})
     case "{{env}}" in
-        prod) expected=$(sed -n 's/.*declare_id!("\([^"]*\)").*/\1/p' interface/src/lib.rs) ;;
-        barn) expected=$(sed -n 's/.*BARN_ID.*from_str_const("\([^"]*\)").*/\1/p' interface/src/lib.rs) ;;
+        prod) expected=$(sed -n 's/.*declare_id!("\([^"]*\)").*/\1/p' settlement/interface/src/lib.rs) ;;
+        barn) expected=$(sed -n 's/.*BARN_ID.*from_str_const("\([^"]*\)").*/\1/p' settlement/interface/src/lib.rs) ;;
     esac
-    [ -n "$expected" ] || { echo "could not parse the {{env}} address from interface/src/lib.rs" >&2; exit 1; }
+    [ -n "$expected" ] || { echo "could not parse the {{env}} address from settlement/interface/src/lib.rs" >&2; exit 1; }
     target=$(solana address --keypair "{{programid}}" 2>/dev/null || echo "{{programid}}")
     if [ "$target" != "$expected" ]; then
         echo "refusing to deploy {{env}}: $target is not the {{env}} address ($expected)" >&2
@@ -159,7 +159,7 @@ deploy-at programid keypair:
     #!/usr/bin/env bash
     set -euo pipefail
     target=$(solana address --keypair "{{programid}}" 2>/dev/null || echo "{{programid}}")
-    SETTLEMENT_PROGRAM_ID="$target" cargo build-sbf --manifest-path programs/settlement/Cargo.toml
+    SETTLEMENT_PROGRAM_ID="$target" cargo build-sbf --manifest-path settlement/program/Cargo.toml
     solana program deploy ./target/deploy/{{settlement_program}}.so --program-id {{programid}} --keypair {{keypair}}
     cargo run -p cow-test-cli -- --program-id "$target" --keypair "{{keypair}}" initialize
 
