@@ -22,7 +22,7 @@ pinocchio = { workspace = true, features = ["cpi", "account-resize"] }
 pinocchio-system.workspace = true
 pinocchio-token.workspace = true
 pinocchio-token-2022.workspace = true
-cow-settlement-interface.workspace = true
+cow-settlement-interface = { path = "../interface" }
 const-crypto.workspace = true
 solana-address.workspace = true
 solana-instruction = { workspace = true, features = ["syscalls"] }
@@ -39,8 +39,8 @@ litesvm-token.workspace = true
 pastey.workspace = true
 proptest.workspace = true
 serde_json.workspace = true
-cow-settlement-client = { workspace = true, features = ["test-fixtures"] }
-cow-settlement-interface = { workspace = true, features = ["test-fixtures"] }
+cow-settlement-client = { path = "../client", features = ["test-fixtures"] }
+cow-settlement-interface = { path = "../interface", features = ["test-fixtures"] }
 solana-address-lookup-table-interface = { workspace = true, features = ["bincode"] }
 solana-compute-budget.workspace = true
 solana-instructions-sysvar.workspace = true
