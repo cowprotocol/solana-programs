@@ -122,7 +122,7 @@ just deploy "$ENV" "$PROGRAM_KEYFILE" "$DEPLOYER_KEYFILE"
 ### Upgrading an existing program
 
 > [!IMPORTANT]
-> Before upgrading, if the storage format has been changed for any existing PDAs, ensure that the MINOR (aka v0.x.0) version in the Cargo.toml is bumped. This will relocate all program storage, preventing unintended collisions with incompatible data.
+> Before upgrading, if the storage format has been changed for any existing PDAs, ensure that the MINOR (aka v0.x.0) version in `settlement/interface/Cargo.toml` is bumped. This will relocate all program storage, preventing unintended collisions with incompatible data.
 
 Pass the program's public key (address) as the first argument. The deployer wallet must already be the upgrade authority:
 
@@ -199,7 +199,7 @@ You can use the settle CLI for a smoke test of the programs after a release. See
 ### Breaking change
 
 - Create a new branch based off the `main` branch, pull the latest changes. Make sure there are no local changes (`git status --porcelain` is empty).
-- Follow the instruction to [bump the versions in the project](#bump-the-versions-in-the-project) *by at least a minor version*.
+- Follow the instruction to [bump the versions in the project](#bump-the-versions-in-the-project), bumping the interface *by at least a minor version*. `$VERSION` below is the new interface version.
 - Generate new accounts (`for env in prod barn; do solana-keygen new --no-bip39-passphrase -o "../deploy-v$VERSION-$env.json"; done`). These will be the addresses of the new deployment.
 - Store the newly generated accounts in 1password (under "Settlement account by version").
 - Update the production address in `solana_pubkey::declare_id!` and `BARN_ID` in `settlement/interface/src/lib.rs` to the newly generated addresses (search and replace).
@@ -221,7 +221,7 @@ You can use the settle CLI for a smoke test of the programs after a release. See
 ### Patch update
 
 - Create a new branch based off the `main` branch. Make sure there are no local changes (`git status --porcelain` is empty).
-- Follow the instruction to [bump the versions in the project](#bump-the-versions-in-the-project) by a patch version.
+- Follow the instruction to [bump the versions in the project](#bump-the-versions-in-the-project), bumping the crates that changed by a patch version.
 - Commit the code changes resulting from the changes above.
 - Make sure the package installs without errors: run `cargo install --path ./test-cli --locked` (it depends on all other packages).
 - Create a PR with the changes and wait for approval, then merge on `main`; check out main and pull the changes.
@@ -234,22 +234,14 @@ You can use the settle CLI for a smoke test of the programs after a release. See
 
 ### Bump the versions in the project
 
-You need to update Cargo's toml and lock file.
-Here is a list of commands to help bumping all relevant strings:
+Each crate has its own version in its `Cargo.toml`. Bump only the crates that changed, following semver for their own API:
 
-```sh
-export VERSION=0.42.1337
-# Rust workspace crate
-perl -i -pe '
-  s/^version = ".*"/version = "$ENV{VERSION}"/;
-  s/(path = "[^"]*", version = )"[^"]*"/$1"$ENV{VERSION}"/;
-' ./Cargo.toml
-# IDL metadata
-perl -i -pe 's/^(\s*)"version": "[^"]*"/$1"version": "$ENV{VERSION}"/' \
-  ./settlement/idl/cow_settlement.json \
-  ./settlement/idl/client/js/package.json
-just build
-```
+- `settlement/interface`: its MAJOR.MINOR version is part of every PDA's seeds. Bump the minor version if and only if the storage layout changes: this relocates all program storage, so it requires a new deployment. Any other change is a patch bump.
+- `settlement/program`: the IDL carries this version, so also update `metadata.version` in `settlement/idl/cow_settlement.json` (the IDL tests fail otherwise).
+- `settlement/client`: if it needs a newer interface, also update the `version` of its interface dependencies.
+- `settlement/idl/client/js/package.json`: the version of the JS client package.
+
+Then run `just build` to update `Cargo.lock`.
 
 ### Publishing the IDL
 

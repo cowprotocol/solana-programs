@@ -1,6 +1,5 @@
 [package]
 name = "test-cpi-caller"
-version.workspace = true
 edition.workspace = true
 license.workspace = true
 readme.workspace = true

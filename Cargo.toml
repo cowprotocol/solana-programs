@@ -3,7 +3,6 @@ resolver = "2"
 members = ["test-cli", "settlement/client", "settlement/interface", "settlement/program", "testing/cpi-caller", "testing/utils"]
 
 [workspace.package]
-version = "0.5.4"
 # Solana recommends edition 2021: https://solana.com/docs/programs/rust
 edition = "2021"
 

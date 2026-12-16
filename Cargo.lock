@@ -6011,14 +6011,14 @@ dependencies = [
 
 [[package]]
 name = "test-cpi-caller"
-version = "0.5.4"
+version = "0.0.0"
 dependencies = [
  "pinocchio",
 ]
 
 [[package]]
 name = "test-utils"
-version = "0.5.4"
+version = "0.0.0"
 dependencies = [
  "bincode",
  "litesvm",

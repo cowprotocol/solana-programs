@@ -1,6 +1,6 @@
 [package]
 name = "cow-settlement-interface"
-version.workspace = true
+version = "0.5.4"
 edition.workspace = true
 description = "Account layouts, PDA derivations, and instruction builders for the CoW Protocol Solana settlement program."
 documentation = "https://docs.rs/cow-settlement-interface"
