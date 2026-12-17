@@ -85,31 +85,57 @@ pub fn resolve(
     owner: &Pubkey,
     token_str: &str,
 ) -> anyhow::Result<TokenAccountDetails> {
-    let upper = token_str.to_uppercase();
-
-    // 1. `"SOL"` / `"WSOL"` — payer's ATA for the native mint.
-    if matches!(upper.as_str(), "SOL" | "WSOL") {
-        return resolve_from_mint(rpc, owner, &native_mint::ID);
-    }
-
-    // 2. Base58 mint or token-account address — fetches decimals from the mint, and possibly the token account owner.
+    // Base58 mint or token-account address — fetches decimals from the mint, and possibly the token account owner.
     if let Ok(pubkey) = token_str.parse::<Pubkey>() {
         return interpret_token_from_user_input(rpc, owner, &pubkey);
     }
 
-    // 3. Known symbol (e.g. `"USDC"`) — payer's ATA for the registered mint, RPC call required to get genesis hash (detecting the network).
+    // A symbol — `owner`'s ATA for the mint it names.
+    let Some(mint) = named_mint(rpc, token_str)? else {
+        anyhow::bail!(
+            "unknown token '{token_str}'; supported symbols: SOL, WSOL, USDC — \
+             or provide a mint / token-account address"
+        )
+    };
+    resolve_from_mint(rpc, owner, &mint)
+}
+
+/// A mint and its decoded state.
+pub struct MintDetails {
+    pub mint: Pubkey,
+    pub mint_data: Mint,
+}
+
+/// Resolve a user-supplied token string to a mint: a symbol or a base58 mint
+/// address. Unlike [`resolve`], no token account is involved, so a
+/// token-account address is rejected.
+pub fn resolve_mint(rpc: &RpcClient, token_str: &str) -> anyhow::Result<MintDetails> {
+    let mint = match token_str.parse::<Pubkey>() {
+        Ok(mint) => mint,
+        Err(_) => named_mint(rpc, token_str)?.with_context(|| {
+            format!(
+                "unknown token '{token_str}'; supported symbols: SOL, WSOL, USDC — \
+                 or provide a mint address"
+            )
+        })?,
+    };
+    let (_, mint_data) = fetch_mint(rpc, &mint)?;
+    Ok(MintDetails { mint, mint_data })
+}
+
+/// The mint a symbol names, case-insensitively: the native mint for `SOL` /
+/// `WSOL`, otherwise a known symbol (e.g. `USDC`) on the RPC's network, which
+/// takes an RPC call to read the genesis hash. `None` for an unknown symbol.
+fn named_mint(rpc: &RpcClient, symbol: &str) -> anyhow::Result<Option<Pubkey>> {
+    let upper = symbol.to_uppercase();
+    if matches!(upper.as_str(), "SOL" | "WSOL") {
+        return Ok(Some(native_mint::ID));
+    }
     let genesis_hash = rpc
         .get_genesis_hash()
         .with_context(|| "failed to fetch genesis hash (is the RPC URL correct?)")?
         .to_string();
-    if let Some(known) = known_token(&genesis_hash, &upper) {
-        return resolve_from_mint(rpc, owner, &known.mint);
-    }
-
-    anyhow::bail!(
-        "unknown token '{token_str}'; supported symbols: SOL, WSOL, USDC — \
-         or provide a mint / token-account address"
-    )
+    Ok(known_token(&genesis_hash, &upper).map(|known| known.mint))
 }
 
 pub fn resolve_from_token_account(
@@ -268,6 +294,7 @@ pub(crate) fn unpack_mint(data: &[u8]) -> Result<Mint, ProgramError> {
 mod tests {
     use super::*;
     use solana_program_pack::Pack as _;
+    use solana_rpc_client::{api::request::RpcRequest, mock_sender::Mocks};
     use spl_token_2022_interface::extension::immutable_owner::ImmutableOwner;
     use spl_token_2022_interface::extension::mint_close_authority::MintCloseAuthority;
     use spl_token_2022_interface::extension::{
@@ -417,5 +444,34 @@ mod tests {
             .expect_err("a non-token program is not a token program")
             .to_string();
         assert!(err.contains("is not a supported token program"), "{err}");
+    }
+
+    #[test]
+    fn named_mint_maps_sol_and_wsol_to_the_native_mint_without_rpc() {
+        // An unreachable endpoint: SOL/WSOL must not need the network.
+        let rpc = RpcClient::new("http://127.0.0.1:0".to_owned());
+        for symbol in ["SOL", "sol", "WSOL", "wSol"] {
+            assert_eq!(
+                named_mint(&rpc, symbol).unwrap(),
+                Some(native_mint::ID),
+                "{symbol}"
+            );
+        }
+    }
+
+    #[test]
+    fn named_mint_misses_symbols_unknown_on_the_network() {
+        for symbol in ["USDC", "NOPE"] {
+            // The default hash is not devnet's, so not even USDC is known.
+            // Each mocked response is served once, hence a client per symbol.
+            let rpc = RpcClient::new_mock_with_mocks(
+                "succeeds".to_owned(),
+                Mocks::from([(
+                    RpcRequest::GetGenesisHash,
+                    solana_hash::Hash::default().to_string().into(),
+                )]),
+            );
+            assert_eq!(named_mint(&rpc, symbol).unwrap(), None, "{symbol}");
+        }
     }
 }

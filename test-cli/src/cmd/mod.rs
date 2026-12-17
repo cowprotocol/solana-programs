@@ -22,12 +22,12 @@ pub mod create_order;
 pub mod initialize;
 pub mod reclaim;
 pub mod settle;
+pub mod settlement_owned_order;
 pub mod solver;
 
 /// Shared context threaded through every subcommand.
 pub struct Context {
-    /// The local keypair, which signs and pays for every transaction the CLI
-    /// sends.
+    /// The local keypair. Must be settlement owned order authority or a signer on the safe with squads.
     pub signer: Keypair,
     pub program_id: Pubkey,
     pub rpc: RpcClient,

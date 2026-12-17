@@ -11,6 +11,8 @@ use cow_settlement_client::cow_settlement_interface::{pda::order, Pubkey, BARN_I
 use solana_hash::Hash;
 use solana_sdk::signature::{read_keypair_file, Keypair};
 
+use super::output::uid_hex;
+
 /// Spelled as its lowercase clap name (`prod` / `barn`), so it round-trips
 /// through [`ProgramIdArg`]'s [`FromStr`].
 impl fmt::Display for Env {
@@ -122,7 +124,7 @@ impl fmt::Display for OrderArg {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Pda(pda) => pda.fmt(f),
-            Self::Uid(uid) => uid.as_ref().iter().try_for_each(|b| write!(f, "{b:02x}")),
+            Self::Uid(uid) => f.write_str(&uid_hex(uid)),
         }
     }
 }
@@ -276,8 +278,7 @@ mod tests {
             let uid = Hash::new_from_array(uid);
             let (expected, _) = order::find_order_pda(&program_id, &uid);
 
-            // `Hash`'s `Display` is base58, so spell the hex out from the raw bytes.
-            let hex: String = uid.as_ref().iter().map(|b| format!("{b:02x}")).collect();
+            let hex = uid_hex(&uid);
             prop_assert_eq!(hex.len(), 64);
 
             let arg = OrderArg::from_str(&hex).unwrap();
