@@ -28,7 +28,7 @@ The authority can transfer its role to another account with the `TransferAuthori
 
 A delegate is an account that can add solvers, remove solvers, or both.
 
-Each delegate has its own PDA, generated using seed `["delegate", delegate]`, that stores its permissions.
+Each delegate has its own PDA, generated using seed `["solver authority", delegate, "delegate"]`, that stores its permissions.
 
 The authority adds a delegate with the `AddDelegate` instruction, which creates the delegate's PDA, and removes it with the `RemoveDelegate` instruction, which closes it and pays its rent to a recipient of the authority's choosing.
 A delegate's permissions are changed by removing it and adding it again.
