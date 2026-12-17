@@ -12,5 +12,16 @@ keywords.workspace = true
 categories = ["api-bindings", "cryptography::cryptocurrencies", "finance"]
 publish = true
 
+[dependencies]
+arrayref.workspace = true
+solana-program-error.workspace = true
+solana-pubkey = { workspace = true, features = ["curve25519"] }
+solana-sha256-hasher.workspace = true
+
+[features]
+# Exposes the test fixtures so other crates can build addresses and account
+# data for their tests. Enabled here by `cfg(test)` for this crate's own tests.
+test-fixtures = []
+
 [lints]
 workspace = true

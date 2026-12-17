@@ -979,11 +979,18 @@ name = "cow-solver-authority-client"
 version = "0.1.0"
 dependencies = [
  "cow-solver-authority-interface",
+ "solana-program-error",
 ]
 
 [[package]]
 name = "cow-solver-authority-interface"
 version = "0.1.0"
+dependencies = [
+ "arrayref",
+ "solana-program-error",
+ "solana-pubkey 4.2.1",
+ "solana-sha256-hasher",
+]
 
 [[package]]
 name = "cow-test-cli"
