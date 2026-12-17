@@ -7,7 +7,7 @@ It uses a dedicated state account to:
 - Store the authority.
 - Sign for the solver authority role when calling the settlement program.
 
-Its state is stored in a PDA generated using seed `["state"]`.
+Its state is stored in a PDA generated using seed `["solver authority"]`.
 
 ## Program initialization
 
