@@ -1,0 +1,16 @@
+[package]
+name = "cow-solver-authority-interface"
+version = "0.1.0"
+edition.workspace = true
+description = "Account layouts, PDA derivations, and instruction builders for the CoW Protocol Solana solver authority program."
+documentation = "https://docs.rs/cow-solver-authority-interface"
+readme = "../README.md"
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+keywords.workspace = true
+categories = ["api-bindings", "cryptography::cryptocurrencies", "finance"]
+publish = true
+
+[lints]
+workspace = true

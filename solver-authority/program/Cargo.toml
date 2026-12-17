@@ -1,0 +1,29 @@
+[package]
+name = "solver-authority"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+readme = "../README.md"
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+publish = false
+
+[lib]
+# Required for `solana-verify` to identify. See:
+# https://solana.com/docs/programs/verified-builds#prepare-project
+name = "cow_solver_authority"
+# Required for `cargo build-sbf` to emit a Solana shared object (.so). See:
+# https://solana.com/docs/programs/rust/program-structure
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+pinocchio.workspace = true
+
+[dev-dependencies]
+litesvm.workspace = true
+solana-sdk.workspace = true
+test-utils.workspace = true
+
+[lints]
+workspace = true

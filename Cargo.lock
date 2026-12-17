@@ -975,6 +975,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "cow-solver-authority-client"
+version = "0.1.0"
+dependencies = [
+ "cow-solver-authority-interface",
+]
+
+[[package]]
+name = "cow-solver-authority-interface"
+version = "0.1.0"
+
+[[package]]
 name = "cow-test-cli"
 version = "0.5.4"
 dependencies = [
@@ -5579,6 +5590,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e4841d6e055847c84d011d187cbad022ea4f8832c85a61a1aa220c192bd4dfd0"
 dependencies = [
  "solana-program-runtime",
+]
+
+[[package]]
+name = "solver-authority"
+version = "0.1.0"
+dependencies = [
+ "litesvm",
+ "pinocchio",
+ "solana-sdk",
+ "test-utils",
 ]
 
 [[package]]

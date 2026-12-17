@@ -1,12 +1,14 @@
 # Settlement program recipes, e.g., `just settlement::deploy`.
 mod settlement
+# Solver authority program recipes, e.g., `just solver-authority::build`.
+mod solver-authority
 
 [private]
 default:
     @{{ just_executable() }} --list --list-submodules
 
 # Build the on-chain programs (.so) for Solana prod.
-build-programs: settlement::build
+build-programs: settlement::build solver-authority::build
 
 # Build supplementary test programs (.so).
 build-test-programs:
