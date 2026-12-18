@@ -37,19 +37,37 @@ jobs:
           PROPTEST_RNG_SEED: "0"
         run: just bench
 
-      # Hand the freshly generated report to the separate `bench` job, which
-      # checks it for drift.
-      - name: Upload bench report
+      # Hand the freshly generated reports to the separate `bench` job, which
+      # checks them for drift.
+      - name: Bundle bench reports
+        run: tar -cf bench-reports.tar */bench-report.json
+
+      - name: Upload bench reports
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: bench-report
-          path: bench-report.json
+          name: bench-reports
+          path: bench-reports.tar
           retention-days: 1
 
   # The other jobs only ever build the default (prod) target. Exercise the barn
-  # feature and the SETTLEMENT_PROGRAM_ID override.
+  # feature and each program's address override.
   deployment-targets:
+    name: deployment-targets (${{ matrix.program }})
+    strategy:
+      # One entry per on-chain program:
+      # - `program`: the program's directory and `just` module.
+      # - `package`: the cargo package name of the program crate.
+      # - `address-override`: the build-time variable that overrides the
+      #   program's deployment address.
+      matrix:
+        include:
+          - program: settlement
+            package: settlement
+            address-override: SETTLEMENT_PROGRAM_ID
     runs-on: ubuntu-latest
+    env:
+      PACKAGE: ${{ matrix.package }}
+      ADDRESS_OVERRIDE: ${{ matrix.address-override }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -59,15 +77,16 @@ jobs:
 
       - name: Barn target compiles
         run: |
-          cargo check -p settlement --features barn
-          cargo test -p settlement --lib --features barn pda::tests
+          cargo check -p "$PACKAGE" --features barn
+          cargo test -p "$PACKAGE" --lib --features barn pda::tests
 
-      - name: A custom SETTLEMENT_PROGRAM_ID overrides the address, even for barn
+      - name: A custom ${{ matrix.address-override }} overrides the address, even for barn
         run: |
-          SETTLEMENT_PROGRAM_ID=13371337133713371337133713371337133713371337 cargo check -p settlement
-          SETTLEMENT_PROGRAM_ID=13371337133713371337133713371337133713371337 cargo test -p settlement --lib pda::tests
-          SETTLEMENT_PROGRAM_ID=13371337133713371337133713371337133713371337 cargo check -p settlement --features barn
-          SETTLEMENT_PROGRAM_ID=13371337133713371337133713371337133713371337 cargo test -p settlement --lib --features barn pda::tests
+          address=13371337133713371337133713371337133713371337
+          env "$ADDRESS_OVERRIDE=$address" cargo check -p "$PACKAGE"
+          env "$ADDRESS_OVERRIDE=$address" cargo test -p "$PACKAGE" --lib pda::tests
+          env "$ADDRESS_OVERRIDE=$address" cargo check -p "$PACKAGE" --features barn
+          env "$ADDRESS_OVERRIDE=$address" cargo test -p "$PACKAGE" --lib --features barn pda::tests
 
   bench:
     needs: test
@@ -79,17 +98,28 @@ jobs:
 
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
-          name: bench-report
+          name: bench-reports
           path: generated
 
       - name: Bench does not drift
         run: |
-          diff bench-report.json generated/bench-report.json || {
-            echo "bench-report.json is different from committed to CI. run 'just bench' and commit the result" >&2
-            exit 1
-          }
+          tar -xf generated/bench-reports.tar -C generated
+          status=0
+          for report in $(tar -tf generated/bench-reports.tar); do
+            diff "$report" "generated/$report" || {
+              echo "$report is different from committed to CI. run 'just bench' and commit the result" >&2
+              status=1
+            }
+          done
+          exit "$status"
 
   test-js-client:
+    name: test-js-client (${{ matrix.program }})
+    strategy:
+      # - `program`: the directory and `just` module of each program with a
+      #   JS client generated from its IDL.
+      matrix:
+        program: [settlement]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -110,7 +140,33 @@ jobs:
         # would hang the job.
         env:
           COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
-        run: just test-js-client
+          PROGRAM: ${{ matrix.program }}
+        run: just "$PROGRAM::test-js-client"
+
+  fmt-check-js-client:
+    name: fmt-check-js-client (${{ matrix.program }})
+    strategy:
+      # - `program`: the directory and `just` module of each program with a
+      #   JS client generated from its IDL.
+      matrix:
+        program: [settlement]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-just
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+
+      - name: Format check JS client
+        env:
+          COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+          PROGRAM: ${{ matrix.program }}
+        run: just "$PROGRAM::fmt-check-js-client"
 
   fmt-check:
     runs-on: ubuntu-latest
@@ -127,11 +183,6 @@ jobs:
 
       - name: Format check
         run: just fmt-check
-
-      - name: Format check JS client
-        env:
-          COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
-        run: just fmt-check-js-client
 
       - name: Squads client is up to date
         env:
@@ -171,6 +222,16 @@ jobs:
         run: just doc-dev
 
   build-verified:
+    name: build-verified (${{ matrix.program }})
+    strategy:
+      # One entry per on-chain program:
+      # - `program`: the program's directory and `just` module.
+      # - `library`: the program crate's library name, so the build produces
+      #   `target/deploy/<library>.so`.
+      matrix:
+        include:
+          - program: settlement
+            library: cow_settlement
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -187,13 +248,15 @@ jobs:
       - uses: ./.github/actions/setup-just
 
       - name: Verify build
+        env:
+          PROGRAM: ${{ matrix.program }}
         run: |
           set -o pipefail
-          just build-verified prod | tee /tmp/build-verified.log
-          echo "Reproducible build hash: $(tail -1 /tmp/build-verified.log)" >> "$GITHUB_STEP_SUMMARY"
+          just "$PROGRAM::build-verified" prod | tee /tmp/build-verified.log
+          echo "Reproducible build hash ($PROGRAM): $(tail -1 /tmp/build-verified.log)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload program artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: cow_settlement.so
-          path: target/deploy/cow_settlement.so
+          name: ${{ matrix.library }}.so
+          path: target/deploy/${{ matrix.library }}.so

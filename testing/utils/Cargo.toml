@@ -1,0 +1,19 @@
+[package]
+name = "test-utils"
+edition.workspace = true
+license.workspace = true
+readme.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+publish = false
+
+[dependencies]
+bincode.workspace = true
+litesvm.workspace = true
+solana-address-lookup-table-interface = { workspace = true, features = ["bincode"] }
+solana-sdk.workspace = true
+solana-sha256-hasher.workspace = true
+
+[lints]
+workspace = true
