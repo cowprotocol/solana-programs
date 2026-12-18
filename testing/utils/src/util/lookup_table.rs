@@ -15,7 +15,7 @@ use solana_sdk::{
     transaction::{TransactionError, VersionedTransaction},
 };
 
-use crate::util_account;
+use super::account;
 
 /// Seed an Address Lookup Table holding `addresses` directly into the SVM,
 /// bypassing the lookup-table program normal flow of first running the Create
@@ -43,7 +43,7 @@ fn seed_lookup_table(svm: &mut LiteSVM, addresses: Vec<Pubkey>) -> AddressLookup
     }
     .serialize_for_tests()
     .expect("lookup table serializes");
-    let key = util_account::create_account(svm, &address_lookup_table_program::id(), &data);
+    let key = account::create_account(svm, &address_lookup_table_program::id(), &data);
     AddressLookupTableAccount { key, addresses }
 }
 

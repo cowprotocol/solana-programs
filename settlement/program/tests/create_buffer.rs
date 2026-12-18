@@ -28,10 +28,10 @@ use crate::common::{
     benchmark::{send_transaction_metered, BenchLabel},
     token_2022::{Extensions, FEE_BASIS_POINTS},
 };
-use test_utils::{
-    util_account,
-    util_keys::{unique_keypair, unique_pubkey},
-    util_lookup_table,
+use test_utils::util::{
+    self,
+    keys::{unique_keypair, unique_pubkey},
+    lookup_table,
 };
 
 mod common;
@@ -67,7 +67,7 @@ fn happy_path_creates_initialized_buffer_token_account() {
         "buffer must be sized to a token account for its mint",
     );
 
-    util_account::assert_rent_exempt(&svm, &account);
+    util::account::assert_rent_exempt(&svm, &account);
 
     let TokenAccount {
         mint: token_mint,
@@ -232,7 +232,7 @@ fn happy_path_creates_multiple_buffers_in_one_instruction() {
             active_token::buffer_len(),
             "each buffer must be sized to a token account for its mint",
         );
-        util_account::assert_rent_exempt(&svm, &account);
+        util::account::assert_rent_exempt(&svm, &account);
 
         let token_account = get_spl_account::<TokenAccount>(&svm, &buffer_pda)
             .expect("each buffer must be an initialized token account");
@@ -586,7 +586,7 @@ fn sizes_a_token_2022_buffer_to_the_extensions_its_mint_forces() {
             extensions.token_account_len(),
             "a {extensions:?} buffer must be allocated at the length its extensions imply"
         );
-        util_account::assert_rent_exempt(&svm, &account);
+        util::account::assert_rent_exempt(&svm, &account);
     }
 }
 
@@ -615,7 +615,7 @@ fn known_max_buffer_count(token: TokenProgram) -> usize {
 #[test]
 fn bench_assert_known_max_buffer_count() {
     let (mut svm, program_id, payer) = common::setup();
-    let probe = util_lookup_table::max_items(&mut svm, |svm, n| {
+    let probe = lookup_table::max_items(&mut svm, |svm, n| {
         let buffers: Vec<(Pubkey, Pubkey)> =
             (0..n).map(|_| (unique_pubkey(), unique_pubkey())).collect();
         let ix = CreateBuffersRaw {
@@ -624,7 +624,7 @@ fn bench_assert_known_max_buffer_count() {
             token_program: TokenProgram::SplToken.address(),
             buffers: &buffers,
         };
-        util_lookup_table::tx(svm, &payer, ix)
+        lookup_table::tx(svm, &payer, ix)
     });
     assert_eq!(
         probe,
@@ -666,7 +666,7 @@ fn bench_assert_known_max_token_2022_buffer_count() {
             token_program: TokenProgram::Token2022,
             mints: &mints,
         };
-        let tx = util_lookup_table::tx(&mut svm, &payer, ix);
+        let tx = lookup_table::tx(&mut svm, &payer, ix);
         match svm.send_transaction(tx) {
             Ok(_) => n = n.strict_add(1),
             Err(failed)
@@ -744,7 +744,7 @@ fn max_buffers_in_one_instruction() {
         token_program: active_token::program(),
         mints: &mints,
     };
-    let tx = util_lookup_table::tx(&mut svm, &payer, ix);
+    let tx = lookup_table::tx(&mut svm, &payer, ix);
     send_transaction_metered(&mut svm, tx, BenchLabel::CreateBuffers)
         .expect("a transaction filled to the buffer limit should succeed");
 

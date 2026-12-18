@@ -23,11 +23,11 @@ use crate::common::{
     settlement::{build_staged_settlement, stage_order, StagedOrder},
     signed_tx, token,
 };
-use test_utils::{
-    util_account::lamports,
-    util_clock::set_unix_timestamp,
-    util_keys::{unique_keypair, unique_pubkey},
-    util_transaction::assert_instruction_error,
+use test_utils::util::{
+    account::lamports,
+    clock::set_unix_timestamp,
+    keys::{unique_keypair, unique_pubkey},
+    transaction::assert_instruction_error,
 };
 
 mod common;

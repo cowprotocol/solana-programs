@@ -17,7 +17,7 @@ use std::cell::Cell;
 use crate::common::assemble_tx;
 
 use super::token_2022::Extensions;
-use test_utils::util_keys::unique_pubkey;
+use test_utils::util::keys::unique_pubkey;
 
 thread_local! {
     /// The token program [`program`] reports, scoped to one test by

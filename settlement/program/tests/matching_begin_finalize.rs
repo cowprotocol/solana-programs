@@ -8,7 +8,7 @@ use solana_sdk::{
     transaction::{Transaction, TransactionError},
 };
 use solana_system_interface::instruction as system_instruction;
-use test_utils::util_cpi_caller;
+use test_utils::util::cpi_caller;
 
 mod common;
 
@@ -289,7 +289,7 @@ fn as_cpi_call(cpi_caller_id: Pubkey, ix: impl Into<Instruction>) -> Instruction
 #[test]
 fn rejects_cpi_call_to_begin_settle() {
     let (mut svm, settlement_id, payer, solver) = common::setup_settle_ready();
-    let cpi_caller_id = util_cpi_caller::setup(&mut svm);
+    let cpi_caller_id = cpi_caller::setup(&mut svm);
 
     let cpi_caller_ix = as_cpi_call(
         cpi_caller_id,
@@ -324,7 +324,7 @@ fn rejects_cpi_call_to_begin_settle() {
 fn rejects_cpi_call_to_finalize_settle() {
     // `FinalizeSettle` isn't gated, so no solver signature is needed here.
     let (mut svm, settlement_id, payer, _solver) = common::setup_settle_ready();
-    let cpi_caller_id = util_cpi_caller::setup(&mut svm);
+    let cpi_caller_id = cpi_caller::setup(&mut svm);
 
     let cpi_caller_ix = as_cpi_call(
         cpi_caller_id,

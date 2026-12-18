@@ -11,7 +11,7 @@ use litesvm::LiteSVM;
 use solana_sdk::{pubkey::Pubkey, signature::Keypair};
 
 use super::{buffer, token};
-use test_utils::util_keys::unique_pubkey;
+use test_utils::util::keys::unique_pubkey;
 
 /// Positions of the two instructions in the `[BeginSettle, FinalizeSettle]` pair
 /// the settlement tests build: begin first, finalize right after it. Each

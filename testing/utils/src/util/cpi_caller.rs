@@ -4,7 +4,7 @@
 use litesvm::LiteSVM;
 use solana_sdk::pubkey::Pubkey;
 
-use crate::util_keys::unique_pubkey;
+use crate::util::keys::unique_pubkey;
 
 pub const CPI_CALLER_SO: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
