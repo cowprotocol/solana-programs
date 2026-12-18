@@ -45,7 +45,8 @@ solana-sdk.workspace = true
 solana-system-interface.workspace = true
 spl-associated-token-account-interface.workspace = true
 spl-token-2022-interface.workspace = true
-test-utils.workspace = true
+test-fixtures.workspace = true
+test-svm.workspace = true
 
 [features]
 # Target the barn (staging) build instead of the prod one.

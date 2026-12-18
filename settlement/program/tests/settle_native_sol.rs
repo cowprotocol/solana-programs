@@ -21,7 +21,7 @@ use cow_settlement_client::cow_settlement_interface::{
 use cow_settlement_client::instruction::FinalizedIntent;
 use cow_settlement_interface::instruction::settle::FINALIZE_PUSH_ACCOUNTS;
 use solana_sdk::{signer::Signer, transaction::TransactionError};
-use test_utils::util::{
+use test_svm::util::{
     account::lamports, keys::unique_pubkey, transaction::assert_instruction_error_at,
 };
 

@@ -36,9 +36,9 @@ pub fn validate_is_state_pda(prospective_state_address: &[u8; 32]) -> Result<(),
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cow_settlement_interface::fixtures::pubkey_from_seed;
     use cow_settlement_interface::pda::state::find_state_pda;
     use cow_settlement_interface::Pubkey;
+    use test_fixtures::key::pubkey_from_seed;
 
     #[test]
     fn pinned_state_pda_is_canonical() {

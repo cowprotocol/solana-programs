@@ -20,7 +20,7 @@ pub fn find_state_pda(program_id: &Pubkey) -> (Pubkey, u8) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixtures::pubkey_from_seed;
+    use test_fixtures::key::pubkey_from_seed;
 
     #[test]
     fn state_pda_regression() {

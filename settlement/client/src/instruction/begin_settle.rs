@@ -81,9 +81,8 @@ impl From<BeginSettle<'_>> for Instruction {
 mod tests {
     use super::*;
     use ::proptest::prelude::*;
-    use cow_settlement_interface::{
-        data::intent::fixtures::arb_order_intent, fixtures::pubkey_from_seed, instruction::settle,
-    };
+    use cow_settlement_interface::{data::intent::fixtures::arb_order_intent, instruction::settle};
+    use test_fixtures::key::pubkey_from_seed;
 
     #[test]
     fn sell_mint_is_named_only_for_transfer_checked() {

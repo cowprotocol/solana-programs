@@ -33,7 +33,7 @@ use solana_sdk::{
     instruction::InstructionError, program_error::ProgramError, pubkey::Pubkey, signer::Signer,
     transaction::TransactionError,
 };
-use test_utils::util::{
+use test_svm::util::{
     self, instruction::replace_first_matching_account, keys::unique_pubkey,
     transaction::assert_instruction_error_at,
 };

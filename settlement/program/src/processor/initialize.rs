@@ -77,13 +77,13 @@ pub fn process_initialize(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cow_settlement_interface::fixtures::pubkey_from_seed;
     use cow_settlement_interface::instruction::fixtures::{
         fake_account, fake_sequential_accounts, fake_signer,
     };
     use cow_settlement_interface::instruction::initialize::fixtures::{
         initialize_data, NUM_ACCOUNTS,
     };
+    use test_fixtures::key::pubkey_from_seed;
 
     /// Arbitrary accounts behind a `payer` slot holding `payer`.
     fn accounts_paid_by(payer: AccountView) -> [AccountView; NUM_ACCOUNTS] {

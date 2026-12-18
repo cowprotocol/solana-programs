@@ -61,7 +61,6 @@ mod tests {
     use cow_settlement_interface::data::intent::OrderIntent;
     use cow_settlement_interface::data::state::fixtures::state_account_bytes;
     use cow_settlement_interface::data::state::StateInitArgs;
-    use cow_settlement_interface::fixtures::pubkey_from_seed;
     use cow_settlement_interface::instruction::create_settlement_owned_order::fixtures::{
         settlement_owned_order_data, NUM_ACCOUNTS,
     };
@@ -71,6 +70,7 @@ mod tests {
     };
     use pinocchio::error::ProgramError;
     use std::sync::LazyLock;
+    use test_fixtures::key::pubkey_from_seed;
 
     use super::*;
 

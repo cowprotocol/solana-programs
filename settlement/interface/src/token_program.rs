@@ -42,7 +42,7 @@ impl TryFrom<&Pubkey> for TokenProgram {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixtures::pubkey_from_seed;
+    use test_fixtures::key::pubkey_from_seed;
 
     /// Adding a variant makes this match non-exhaustive, the compile-time reminder
     /// to add it to [`TokenProgram::ALL`] as well.

@@ -16,7 +16,7 @@ use solana_sdk::{
 };
 
 use super::{buffer, signed_tx, token};
-use test_utils::util::keys::unique_pubkey;
+use test_svm::util::keys::unique_pubkey;
 
 /// Decode the [`DecodedOrderAccount`] stored at an order PDA.
 pub fn read_order(svm: &LiteSVM, pda: &Pubkey) -> DecodedOrderAccount {

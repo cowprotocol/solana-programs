@@ -27,7 +27,7 @@ mod tests {
     use cow_solver_authority_interface::data::state::{
         fixtures::state_account_bytes, StateInitArgs, WIDTH_STATE,
     };
-    use cow_solver_authority_interface::fixtures::pubkey_from_seed;
+    use test_fixtures::key::pubkey_from_seed;
 
     #[test]
     fn decodes_the_state() {

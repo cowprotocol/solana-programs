@@ -101,7 +101,6 @@ mod tests {
     };
     use cow_settlement_interface::{
         data::intent::fixtures::sample_intent,
-        fixtures::pubkey_from_seed,
         instruction::{
             fixtures::fake_account_from_array, reclaim_buffer::ReclaimBuffer,
             reclaim_order::ReclaimOrder, transfer_authority::TransferAuthority,
@@ -109,6 +108,7 @@ mod tests {
         token_program::TokenProgram,
         Instruction, Role,
     };
+    use test_fixtures::key::pubkey_from_seed;
 
     /// One buildable instruction per discriminator. The exhaustive match makes
     /// a new instruction a compile error until this test covers it.

@@ -11,7 +11,7 @@ use solana_sdk::signature::Signer;
 
 use crate::common::benchmark::{send_transaction_metered, BenchLabel};
 use crate::common::{buffer, send_with_signers, InitializedParams};
-use test_utils::util::{
+use test_svm::util::{
     self,
     account::lamports,
     keys::{unique_keypair, unique_pubkey},

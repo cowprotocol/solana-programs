@@ -19,7 +19,7 @@ use crate::common::benchmark::{send_transaction_metered, BenchLabel};
 use crate::common::buffer::ensure_buffer_exists;
 use crate::common::token_2022::Extensions;
 use crate::common::InitializedParams;
-use test_utils::util::{
+use test_svm::util::{
     account::lamports,
     keys::{unique_keypair, unique_pubkey},
     lookup_table,

@@ -1,8 +1,8 @@
 [package]
-name = "test-utils"
+name = "test-svm"
 edition.workspace = true
 license.workspace = true
-readme.workspace = true
+readme = "README.md"
 repository.workspace = true
 homepage.workspace = true
 keywords.workspace = true

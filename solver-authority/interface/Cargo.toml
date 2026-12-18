@@ -16,11 +16,13 @@ publish = true
 arrayref.workspace = true
 solana-program-error.workspace = true
 solana-pubkey = { workspace = true, features = ["curve25519"] }
-solana-sha256-hasher.workspace = true
+
+[dev-dependencies]
+test-fixtures.workspace = true
 
 [features]
-# Exposes the test fixtures so other crates can build addresses and account
-# data for their tests. Enabled here by `cfg(test)` for this crate's own tests.
+# Exposes the test fixtures so other crates can build account data for their
+# tests. Enabled here by `cfg(test)` for this crate's own tests.
 test-fixtures = []
 
 [lints]

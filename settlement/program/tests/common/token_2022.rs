@@ -16,7 +16,7 @@ use spl_token_2022_interface::{
     instruction::{initialize_mint_close_authority, initialize_non_transferable_mint},
     state::{Account, Mint},
 };
-use test_utils::util::keys::unique_pubkey;
+use test_svm::util::keys::unique_pubkey;
 
 /// The Token-2022 program, spelled once so the builders below can take it.
 const TOKEN_2022_PROGRAM_ID: Pubkey = TokenProgram::Token2022.address();

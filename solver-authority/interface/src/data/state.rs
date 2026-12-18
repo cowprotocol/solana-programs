@@ -146,7 +146,7 @@ mod tests {
     use std::sync::LazyLock;
 
     use super::*;
-    use crate::fixtures::pubkey_from_seed;
+    use test_fixtures::key::pubkey_from_seed;
 
     static SAMPLE_INIT_ARGS: LazyLock<StateInitArgs> = LazyLock::new(|| StateInitArgs {
         authority: pubkey_from_seed("SAMPLE_INIT_ARGS's sample authority"),
