@@ -277,8 +277,9 @@ pub mod fixtures {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{AccountMeta, Pubkey};
     use solana_account_view::AccountView;
+    use solana_instruction::AccountMeta;
+    use solana_pubkey::Pubkey;
 
     #[track_caller]
     pub(crate) fn assert_writable_signer(account: &AccountMeta, pubkey: Pubkey) {

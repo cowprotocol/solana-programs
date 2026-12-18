@@ -1,7 +1,8 @@
 //! Off-chain decoded snapshot of a settlement state account.
 
-use cow_settlement_interface::{data::state::StateAccount, Pubkey, Role};
+use cow_settlement_interface::{data::state::StateAccount, Role};
 use solana_program_error::ProgramError;
+use solana_pubkey::Pubkey;
 
 /// An owned, decoded snapshot of a settlement state account.
 /// Similar to [`StateAccount`], but it fully owns its data.

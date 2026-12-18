@@ -24,8 +24,8 @@ pub(crate) use active_token::also_under_token_2022;
 use cow_settlement::pda::state::STATE_PDA;
 use cow_settlement_client::instruction::{AddSolver, Initialize};
 use cow_settlement_interface::instruction::initialize::INITIALIZER;
-use cow_settlement_interface::Instruction;
 use litesvm::{types::TransactionMetadata, LiteSVM};
+use solana_instruction::Instruction;
 use solana_sdk::{
     account::Account,
     clock::Clock,

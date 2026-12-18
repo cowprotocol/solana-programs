@@ -3,8 +3,9 @@
 //! in the state PDA's solver list. The gate is checked first, so an
 //! unauthorized caller is rejected before any settlement work happens.
 
-use cow_settlement_client::cow_settlement_interface::{Instruction, SettlementError};
+use cow_settlement_client::cow_settlement_interface::SettlementError;
 use cow_settlement_client::instruction::BeginSettle;
+use solana_instruction::Instruction;
 use solana_sdk::{pubkey::Pubkey, signature::Signer, transaction::Transaction};
 
 use crate::common::{

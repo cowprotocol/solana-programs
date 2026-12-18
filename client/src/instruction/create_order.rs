@@ -3,8 +3,9 @@
 use cow_settlement_interface::{
     data::intent::{EncodedOrderIntent, OrderIntent},
     pda::order::find_order_pda,
-    Instruction, Pubkey,
 };
+use solana_instruction::Instruction;
+use solana_pubkey::Pubkey;
 
 pub struct CreateOrder<'a> {
     pub program_id: Pubkey,

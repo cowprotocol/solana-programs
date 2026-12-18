@@ -1,7 +1,6 @@
 //! Shared types and instruction builders for the CoW Protocol settlement program.
 
-pub use solana_instruction::{AccountMeta, Instruction};
-pub use solana_pubkey::Pubkey;
+use solana_pubkey::Pubkey;
 
 solana_pubkey::declare_id!("Moook87DzJ25dELx3LXJ3dnu5a4ERVFwKo1PWWF4p7Y");
 
@@ -30,7 +29,7 @@ pub use role::Role;
 pub mod fixtures {
     use core::num::NonZeroU64;
 
-    use crate::Pubkey;
+    use solana_pubkey::Pubkey;
 
     /// Deterministically generate a [`Pubkey`] by hashing a seed string, for
     /// building fixtures with stable, readable addresses.

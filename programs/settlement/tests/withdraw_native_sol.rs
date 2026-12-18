@@ -4,9 +4,9 @@ use cow_settlement::pda::buffer::NATIVE_SOL_BUFFER_PDA;
 use cow_settlement::pda::state::STATE_PDA;
 use cow_settlement_client::instruction::WithdrawNativeSol;
 use cow_settlement_interface::{
-    instruction::withdraw_native_sol::WithdrawNativeSol as WithdrawNativeSolRaw, Instruction,
-    SettlementError,
+    instruction::withdraw_native_sol::WithdrawNativeSol as WithdrawNativeSolRaw, SettlementError,
 };
+use solana_instruction::Instruction;
 use solana_sdk::signature::Signer;
 
 use crate::common::benchmark::{send_transaction_metered, BenchLabel};

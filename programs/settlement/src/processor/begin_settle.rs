@@ -454,9 +454,9 @@ mod tests {
     use cow_settlement_interface::instruction::settle::fixtures::arb_pushes;
     use cow_settlement_interface::instruction::settle::{FinalizeSettle, FinalizeSettleInput};
     use cow_settlement_interface::instruction::InstructionInputParsing;
-    use cow_settlement_interface::Pubkey;
     use proptest::prelude::*;
     use solana_instruction::{BorrowedAccountMeta, BorrowedInstruction, Instruction};
+    use solana_pubkey::Pubkey;
 
     /// The largest value any amount can take on-chain (an SPL amount is a `u64`).
     const MAX: u64 = u64::MAX;

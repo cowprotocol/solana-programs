@@ -1,12 +1,12 @@
 use cow_settlement::pda::state::STATE_PDA;
 use cow_settlement_client::instruction::ReclaimBuffer;
 use cow_settlement_interface::token_program::TokenProgram;
-use cow_settlement_interface::Instruction;
 use cow_settlement_interface::{
     instruction::reclaim_buffer::ReclaimBuffer as ReclaimBufferRaw, pda::buffer::find_buffer_pda,
     SettlementError,
 };
 use litesvm::LiteSVM;
+use solana_instruction::Instruction;
 use solana_sdk::{
     instruction::InstructionError,
     pubkey::Pubkey,

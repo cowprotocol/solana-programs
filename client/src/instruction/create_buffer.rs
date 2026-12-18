@@ -1,8 +1,8 @@
 //! Builder for the `CreateBuffer` instruction.
 
-use cow_settlement_interface::{
-    pda::buffer::find_buffer_pda, token_program::TokenProgram, Instruction, Pubkey,
-};
+use cow_settlement_interface::{pda::buffer::find_buffer_pda, token_program::TokenProgram};
+use solana_instruction::Instruction;
+use solana_pubkey::Pubkey;
 
 pub struct CreateBuffers<'a> {
     pub program_id: Pubkey,

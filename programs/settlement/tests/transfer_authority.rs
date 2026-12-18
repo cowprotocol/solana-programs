@@ -1,11 +1,12 @@
 //! Integration tests for the authority transfer instruction.
 
 use cow_settlement_client::cow_settlement_interface::{
-    data::state::StateAccount, instruction::transfer_authority::fixtures::ROLE_OFFSET, Instruction,
-    Role, SettlementError,
+    data::state::StateAccount, instruction::transfer_authority::fixtures::ROLE_OFFSET, Role,
+    SettlementError,
 };
 use cow_settlement_client::instruction::TransferAuthority;
 use litesvm::LiteSVM;
+use solana_instruction::Instruction;
 use solana_sdk::{
     instruction::InstructionError,
     pubkey::Pubkey,
