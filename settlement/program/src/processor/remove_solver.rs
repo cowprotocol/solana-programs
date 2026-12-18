@@ -63,11 +63,11 @@ pub fn process_remove_solver(
 mod tests {
     use super::*;
     use crate::pda::ID as PROGRAM_ID;
-    use cow_settlement_interface::instruction::fixtures::fake_sequential_accounts;
     use cow_settlement_interface::instruction::remove_solver::fixtures::{
         remove_solver_data, NUM_ACCOUNTS,
     };
     use pinocchio::error::ProgramError;
+    use test_fixtures::account_view::fake_sequential_accounts;
 
     #[test]
     fn process_remove_solver_propagates_parse_error() {
@@ -100,11 +100,9 @@ mod tests {
         use cow_settlement_interface::data::state::fixtures::{
             arb_init_params, state_account_bytes,
         };
-        use cow_settlement_interface::instruction::fixtures::{
-            fake_account, fake_account_owned_by, fake_signer,
-        };
         use cow_settlement_interface::instruction::remove_solver::RemoveSolver;
         use cow_settlement_interface::{Instruction, Pubkey};
+        use test_fixtures::account_view::{fake_account, fake_account_owned_by, fake_signer};
         use test_fixtures::key::pubkey_from_seed;
 
         proptest! {

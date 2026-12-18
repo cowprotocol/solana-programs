@@ -96,12 +96,12 @@ mod tests {
     use cow_settlement_interface::instruction::cancel_order::fixtures::{
         default_cancel_data, valid_intent_bytes, NUM_ACCOUNTS,
     };
-    use cow_settlement_interface::instruction::fixtures::{
+    use cow_settlement_interface::pda::order::find_order_pda;
+    use std::sync::LazyLock;
+    use test_fixtures::account_view::{
         fake_account, fake_account_owned_by, fake_account_with_data, fake_sequential_accounts,
         fake_signer,
     };
-    use cow_settlement_interface::pda::order::find_order_pda;
-    use std::sync::LazyLock;
     use test_fixtures::key::pubkey_from_seed;
 
     use super::*;

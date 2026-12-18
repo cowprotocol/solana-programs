@@ -263,16 +263,16 @@ impl<'a, A> InstructionInputParsing<'a, A> for FinalizeSettleInput<'a, A> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::instruction::fixtures::{
-        fake_account, fake_account_from_array, fake_sequential_accounts,
-    };
     use crate::instruction::settle::tests::{ix_data, mint_address};
-    use crate::instruction::tests::assert_readonly_nonsigner;
     use crate::token_program::TokenProgram;
     use hex_literal::hex;
     use proptest::prelude::*;
     use solana_account_view::AccountView;
     use solana_address::Address;
+    use test_fixtures::account_meta::assert_readonly_nonsigner;
+    use test_fixtures::account_view::{
+        fake_account, fake_account_from_array, fake_sequential_accounts,
+    };
     use test_fixtures::key::pubkey_from_seed;
 
     #[test]

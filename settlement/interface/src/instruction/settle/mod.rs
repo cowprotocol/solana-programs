@@ -128,9 +128,9 @@ pub mod fixtures {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::instruction::fixtures::fake_account;
     use hex_literal::hex;
     use solana_address::Address;
+    use test_fixtures::account_view::fake_account;
     use test_fixtures::key::pubkey_from_seed;
 
     /// Builds an instruction-data byte vector from a list of field chunks, so a

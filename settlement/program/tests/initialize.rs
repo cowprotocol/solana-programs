@@ -22,14 +22,14 @@ use solana_sdk::{
 
 use crate::common::{
     benchmark::{send_transaction_metered, BenchLabel},
-    pda::{
-        assert_recreate_is_rejected, assert_rejected_as_noncanonical,
-        assert_security_creation_survives_prefund, find_noncanonical_pda,
-    },
+    pda::{assert_recreate_is_rejected, assert_security_creation_survives_prefund},
     PROGRAM_SO,
 };
+use test_fixtures::pda;
 use test_svm::util::{
-    account::lamports, keys::unique_pubkey, transaction::assert_instruction_error,
+    account::lamports,
+    keys::unique_pubkey,
+    transaction::{assert_instruction_error, assert_rejected_as_noncanonical_pda},
 };
 
 mod common;
@@ -266,7 +266,7 @@ fn rejects_arbitrary_wrong_native_sol_buffer() {
     let wrong_buffer = unique_pubkey();
     let tx = initialize_with(&svm, program_id, STATE_PDA, wrong_buffer);
 
-    assert_rejected_as_noncanonical(&mut svm, tx, &wrong_buffer);
+    assert_rejected_as_noncanonical_pda(&mut svm, tx, &wrong_buffer);
     assert!(svm.get_account(&STATE_PDA).is_none());
 }
 
@@ -276,10 +276,10 @@ fn rejects_the_native_sol_buffer_of_a_non_canonical_bump() {
     svm = svm.with_sigverify(false);
 
     let (_bump, noncanonical_buffer) =
-        find_noncanonical_pda(&program_id, NATIVE_SOL_BUFFER_PDA_SEEDS);
+        pda::find_noncanonical(&program_id, NATIVE_SOL_BUFFER_PDA_SEEDS);
     let tx = initialize_with(&svm, program_id, STATE_PDA, noncanonical_buffer);
 
-    assert_rejected_as_noncanonical(&mut svm, tx, &noncanonical_buffer);
+    assert_rejected_as_noncanonical_pda(&mut svm, tx, &noncanonical_buffer);
     assert!(svm.get_account(&STATE_PDA).is_none());
 }
 
@@ -291,7 +291,7 @@ fn rejects_the_state_pda_of_a_non_canonical_bump() {
     // The lower-level interface builder lets us point the instruction at a
     // deliberately wrong address.
     let (noncanonical_bump, noncanonical_state_pda) =
-        find_noncanonical_pda(&program_id, STATE_PDA_SEEDS);
+        pda::find_noncanonical(&program_id, STATE_PDA_SEEDS);
     assert_ne!(noncanonical_bump, STATE_PDA_AND_BUMP.1);
     let tx = initialize_at(&svm, program_id, noncanonical_state_pda);
 
@@ -335,7 +335,7 @@ fn rejects_the_pinned_state_pda_under_an_undeclared_program_id() {
 
     let tx = initialize_at(&svm, undeclared_id, STATE_PDA);
 
-    assert_rejected_as_noncanonical(&mut svm, tx, &STATE_PDA);
+    assert_rejected_as_noncanonical_pda(&mut svm, tx, &STATE_PDA);
 }
 
 #[test]

@@ -71,8 +71,8 @@ mod tests {
     use cow_settlement_interface::instruction::create_buffer::fixtures::{
         create_buffer_data, NUM_SHARED_ACCOUNTS,
     };
-    use cow_settlement_interface::instruction::fixtures::fake_sequential_accounts;
     use pinocchio::error::ProgramError;
+    use test_fixtures::account_view::fake_sequential_accounts;
 
     #[test]
     fn process_create_buffer_propagates_error() {

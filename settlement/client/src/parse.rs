@@ -102,12 +102,13 @@ mod tests {
     use cow_settlement_interface::{
         data::intent::fixtures::sample_intent,
         instruction::{
-            fixtures::fake_account_from_array, reclaim_buffer::ReclaimBuffer,
-            reclaim_order::ReclaimOrder, transfer_authority::TransferAuthority,
+            reclaim_buffer::ReclaimBuffer, reclaim_order::ReclaimOrder,
+            transfer_authority::TransferAuthority,
         },
         token_program::TokenProgram,
         Instruction, Role,
     };
+    use test_fixtures::account_view::fake_account_from_array;
     use test_fixtures::key::pubkey_from_seed;
 
     /// One buildable instruction per discriminator. The exhaustive match makes

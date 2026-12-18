@@ -1,7 +1,8 @@
 //! Off-chain decoded snapshot of a state account.
 
-use cow_solver_authority_interface::{data::state::StateAccount, Pubkey};
+use cow_solver_authority_interface::data::state::StateAccount;
 use solana_program_error::ProgramError;
+use solana_pubkey::Pubkey;
 
 /// An owned, decoded snapshot of a state account.
 /// Similar to [`StateAccount`], but it fully owns its data.

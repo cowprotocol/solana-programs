@@ -28,10 +28,12 @@ use crate::common::{
     benchmark::{send_transaction_metered, BenchLabel},
     token_2022::{Extensions, FEE_BASIS_POINTS},
 };
+use test_fixtures::pda;
 use test_svm::util::{
     self,
     keys::{unique_keypair, unique_pubkey},
     lookup_table,
+    transaction::assert_rejected_as_noncanonical_pda,
 };
 
 mod common;
@@ -292,7 +294,7 @@ fn rejects_arbitrary_wrong_buffer_pda() {
     };
     let tx = common::signed_tx(&svm, &payer, &payer, ix);
 
-    common::pda::assert_rejected_as_noncanonical(&mut svm, tx, &wrong_pda);
+    assert_rejected_as_noncanonical_pda(&mut svm, tx, &wrong_pda);
 }
 
 common::also_under_token_2022!(rejects_non_canonical_bump_pda);
@@ -304,7 +306,7 @@ fn rejects_non_canonical_bump_pda() {
     // A buffer derivation that is valid for the seeds but not the canonical
     // address the program signs for.
     let (_bump, non_canonical_pda) =
-        common::pda::find_noncanonical_pda(&program_id, buffer_pda_seeds(mint.as_array()));
+        pda::find_noncanonical(&program_id, buffer_pda_seeds(mint.as_array()));
 
     let ix = CreateBuffersRaw {
         program_id,
@@ -313,7 +315,7 @@ fn rejects_non_canonical_bump_pda() {
         buffers: &[(non_canonical_pda, mint)],
     };
     let tx = common::signed_tx(&svm, &payer, &payer, ix);
-    common::pda::assert_rejected_as_noncanonical(&mut svm, tx, &non_canonical_pda);
+    assert_rejected_as_noncanonical_pda(&mut svm, tx, &non_canonical_pda);
 }
 
 #[test]

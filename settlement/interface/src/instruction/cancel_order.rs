@@ -179,12 +179,12 @@ pub mod fixtures {
 mod tests {
     use super::fixtures::{default_cancel_data, valid_intent_bytes, NUM_ACCOUNTS};
     use super::*;
-    use crate::instruction::fixtures::{fake_account, fake_sequential_accounts};
-    use crate::instruction::tests::{
+    use solana_account_view::AccountView;
+    use test_fixtures::account_meta::{
         assert_readonly_nonsigner, assert_readonly_signer, assert_writable_nonsigner,
         assert_writable_signer,
     };
-    use solana_account_view::AccountView;
+    use test_fixtures::account_view::{fake_account, fake_sequential_accounts};
     use test_fixtures::key::pubkey_from_seed;
 
     #[test]

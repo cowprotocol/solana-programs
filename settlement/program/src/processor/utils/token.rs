@@ -157,7 +157,6 @@ pub fn read_token_account(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cow_settlement_interface::instruction::fixtures::{fake_account, fake_account_owned_by};
     use litesvm_token::spl_token::state::{Account as SplTokenAccount, AccountState};
     use pinocchio::Address;
     use pinocchio_token::state::Mint;
@@ -170,6 +169,7 @@ mod tests {
         },
         state::{Account as Token2022TokenAccount, AccountState as Token2022AccountState},
     };
+    use test_fixtures::account_view::{fake_account, fake_account_owned_by};
     use test_fixtures::key::pubkey_from_seed;
 
     /// The length of a token account holding nothing but the base layout. Both

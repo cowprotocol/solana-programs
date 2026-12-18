@@ -103,10 +103,6 @@ mod tests {
     use crate::pda::ID as PROGRAM_ID;
     use cow_settlement_interface::data::state::fixtures::state_account_bytes;
     use cow_settlement_interface::data::state::{StateInitArgs, WIDTH_HEADER};
-    use cow_settlement_interface::instruction::fixtures::{
-        fake_account, fake_account_owned_by, fake_account_with_data, fake_sequential_accounts,
-        fake_signer,
-    };
     use cow_settlement_interface::instruction::reclaim_buffer::fixtures::{
         reclaim_buffer_data, NUM_SHARED_ACCOUNTS,
     };
@@ -118,6 +114,10 @@ mod tests {
     use litesvm_token::spl_token::state::{Account as SplTokenAccount, AccountState};
     use pinocchio::error::ProgramError;
     use solana_program_pack::Pack;
+    use test_fixtures::account_view::{
+        fake_account, fake_account_owned_by, fake_account_with_data, fake_sequential_accounts,
+        fake_signer,
+    };
     use test_fixtures::key::pubkey_from_seed;
 
     use super::*;

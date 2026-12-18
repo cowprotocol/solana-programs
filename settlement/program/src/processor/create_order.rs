@@ -93,9 +93,7 @@ mod tests {
     use cow_settlement_interface::instruction::create_order::fixtures::{
         default_order_data, valid_intent_bytes, NUM_ACCOUNTS,
     };
-    use cow_settlement_interface::instruction::fixtures::{
-        fake_account, fake_account_from, fake_sequential_accounts,
-    };
+    use test_fixtures::account_view::{fake_account, fake_account_from, fake_sequential_accounts};
 
     use pinocchio::account::RuntimeAccount;
 

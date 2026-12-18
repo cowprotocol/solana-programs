@@ -47,10 +47,10 @@ pub fn process_transfer_authority(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cow_settlement_interface::instruction::fixtures::fake_sequential_accounts;
     use cow_settlement_interface::instruction::transfer_authority::fixtures::{
         transfer_authority_data, NUM_ACCOUNTS,
     };
+    use test_fixtures::account_view::fake_sequential_accounts;
 
     #[test]
     fn process_transfer_authority_propagates_parse_error() {

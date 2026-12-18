@@ -20,7 +20,10 @@ use crate::common::{
     benchmark::{send_transaction_metered, BenchLabel},
     signed_tx,
 };
-use test_svm::util::{account::lamports, keys::unique_pubkey};
+use test_fixtures::pda;
+use test_svm::util::{
+    account::lamports, keys::unique_pubkey, transaction::assert_rejected_as_noncanonical_pda,
+};
 
 mod common;
 
@@ -191,7 +194,7 @@ fn rejects_arbitrary_wrong_pda() {
     };
     let tx = signed_tx(&svm, &owner, &owner, ix);
 
-    common::pda::assert_rejected_as_noncanonical(&mut svm, tx, &wrong_pda);
+    assert_rejected_as_noncanonical_pda(&mut svm, tx, &wrong_pda);
 }
 
 #[test]
@@ -203,8 +206,7 @@ fn rejects_non_canonical_bump_pda() {
     let bytes: [u8; EncodedOrderIntent::SIZE] = (&encoded).into();
     let uid = encoded.hash();
 
-    let (_bump, non_canonical_pda) =
-        common::pda::find_noncanonical_pda(&program_id, order_pda_seeds(&uid));
+    let (_bump, non_canonical_pda) = pda::find_noncanonical(&program_id, order_pda_seeds(&uid));
 
     let ix = CreateOrder {
         program_id,
@@ -214,7 +216,7 @@ fn rejects_non_canonical_bump_pda() {
         intent_bytes: bytes,
     };
     let tx = signed_tx(&svm, &fee_payer, &fee_payer, ix);
-    common::pda::assert_rejected_as_noncanonical(&mut svm, tx, &non_canonical_pda);
+    assert_rejected_as_noncanonical_pda(&mut svm, tx, &non_canonical_pda);
 }
 
 #[test]
