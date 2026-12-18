@@ -3,6 +3,8 @@ mod settlement
 
 # The program modules above, for recipes that run in every program.
 programs := "settlement"
+# The subset of `programs` that ship a generated JS client, for the `*-js-client` recipes.
+js_client_programs := "settlement"
 
 [private]
 default:
@@ -10,11 +12,19 @@ default:
 
 # Run `recipe` in every program module, e.g., `just for-all-programs build`.
 [private]
-for-all-programs recipe:
+for-all-programs recipe: (for-each-module recipe programs)
+
+# Run `recipe` in every program module with a JS client, e.g., `just for-all-js-clients test-js-client`.
+[private]
+for-all-js-clients recipe: (for-each-module recipe js_client_programs)
+
+# Run `recipe` in each of the space-separated `modules`.
+[private]
+for-each-module recipe modules:
     #!/usr/bin/env bash
     set -euo pipefail
-    for program in {{ programs }}; do
-        {{ just_executable() }} "$program::{{ recipe }}"
+    for module in {{ modules }}; do
+        {{ just_executable() }} "$module::{{ recipe }}"
     done
 
 # Build the on-chain programs (.so) for Solana prod.
@@ -29,7 +39,7 @@ build: build-programs
     cargo build
 
 # Runs all the generated code jobs.
-generate: (for-all-programs "generate-js-client") generate-squads-client
+generate: (for-all-js-clients "generate-js-client") generate-squads-client
 
 # Builds the test CLI's Squads client from the vendored Squads IDL.
 [working-directory: 'test-cli/squads-idl']
@@ -43,7 +53,7 @@ test: build-programs build-test-programs
     cargo test
 
 # Run tests from the generated clients from the IDL.
-test-idl-generated: (for-all-programs "test-js-client")
+test-idl-generated: (for-all-js-clients "test-js-client")
 
 # Run the tests and assemble each program's bench measurement into a single `<program>/bench-report.json`.
 bench: build-programs build-test-programs
@@ -119,4 +129,4 @@ finalize-multisig programid authority:
         --output json \
         | jq -r .message
 
-all: build bench (for-all-programs "test-js-client") lint fmt-check (for-all-programs "fmt-check-js-client") doc-dev
+all: build bench (for-all-js-clients "test-js-client") lint fmt-check (for-all-js-clients "fmt-check-js-client") doc-dev
