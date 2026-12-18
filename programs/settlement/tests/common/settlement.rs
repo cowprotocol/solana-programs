@@ -3,11 +3,9 @@
 use cow_settlement_client::instruction::{
     BeginSettle, FinalizeSettle, FinalizedIntent, InitializedIntent, Pull,
 };
-use cow_settlement_interface::{
-    data::intent::{Asset, OrderIntent},
-    Instruction,
-};
+use cow_settlement_interface::data::intent::{Asset, OrderIntent};
 use litesvm::LiteSVM;
+use solana_instruction::Instruction;
 use solana_sdk::{pubkey::Pubkey, signature::Keypair};
 
 use super::{buffer, token, unique_pubkey};

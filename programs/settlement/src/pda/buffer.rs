@@ -202,7 +202,7 @@ mod tests {
     use super::*;
     use cow_settlement_interface::fixtures::pubkey_from_seed;
     use cow_settlement_interface::pda::buffer::{find_buffer_pda, find_native_sol_buffer_pda};
-    use cow_settlement_interface::Pubkey;
+    use solana_pubkey::Pubkey;
 
     const A_KNOWN_MINT: Pubkey = Pubkey::from_str_const(KNOWN_MINTS[0]);
 

@@ -4,10 +4,11 @@
 
 use cow_settlement_client::cow_settlement_interface::{
     data::state::{WIDTH_HEADER, WIDTH_PUBKEY},
-    Instruction, SettlementError,
+    SettlementError,
 };
 use cow_settlement_client::instruction::AddSolver;
 use litesvm::LiteSVM;
+use solana_instruction::Instruction;
 use solana_sdk::{
     instruction::InstructionError,
     pubkey::Pubkey,

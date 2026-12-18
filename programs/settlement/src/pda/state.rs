@@ -38,7 +38,7 @@ mod tests {
     use super::*;
     use cow_settlement_interface::fixtures::pubkey_from_seed;
     use cow_settlement_interface::pda::state::find_state_pda;
-    use cow_settlement_interface::Pubkey;
+    use solana_pubkey::Pubkey;
 
     #[test]
     fn pinned_state_pda_is_canonical() {

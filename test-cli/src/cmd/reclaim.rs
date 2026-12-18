@@ -2,8 +2,8 @@ use anyhow::Context as _;
 use clap::Args as ClapArgs;
 use cow_settlement_client::cow_settlement_interface::{
     data::order::OrderAccount, instruction::reclaim_order::ReclaimOrder, parse_settlement_error,
-    Pubkey,
 };
+use solana_pubkey::Pubkey;
 use solana_rpc_client::api::client_error::Error as ClientError;
 use solana_sdk::{account::Account, transaction::TransactionError};
 

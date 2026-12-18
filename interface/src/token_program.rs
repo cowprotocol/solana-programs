@@ -1,8 +1,7 @@
 //! The token programs settlement transfers may be issued against.
 
-use crate::Pubkey;
 use solana_program_error::ProgramError;
-pub use solana_sdk_ids::sysvar::instructions::ID as INSTRUCTIONS_SYSVAR_ID;
+use solana_pubkey::Pubkey;
 
 /// A token program a token-moving instruction accepts.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]

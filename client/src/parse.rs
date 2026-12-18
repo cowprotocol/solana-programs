@@ -107,8 +107,9 @@ mod tests {
             reclaim_order::ReclaimOrder, transfer_authority::TransferAuthority,
         },
         token_program::TokenProgram,
-        Instruction, Role,
+        Role,
     };
+    use solana_instruction::Instruction;
 
     /// One buildable instruction per discriminator. The exhaustive match makes
     /// a new instruction a compile error until this test covers it.

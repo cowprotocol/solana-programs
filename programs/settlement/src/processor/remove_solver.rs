@@ -105,7 +105,8 @@ mod tests {
             fake_account, fake_account_owned_by, fake_signer,
         };
         use cow_settlement_interface::instruction::remove_solver::RemoveSolver;
-        use cow_settlement_interface::{Instruction, Pubkey};
+        use solana_instruction::Instruction;
+        use solana_pubkey::Pubkey;
 
         proptest! {
             #[test]
