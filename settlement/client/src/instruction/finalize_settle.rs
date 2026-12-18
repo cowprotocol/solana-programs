@@ -138,11 +138,11 @@ mod tests {
     use ::proptest::prelude::*;
     use cow_settlement_interface::{
         data::intent::{fixtures::arb_order_intent, TokenAsset},
-        fixtures::pubkey_from_seed,
         instruction::{
             fixtures::fake_account_from_array, settle::FinalizeSettleInput, InstructionInputParsing,
         },
     };
+    use test_fixtures::key::pubkey_from_seed;
 
     #[test]
     fn native_sol_push_never_carries_a_mint() {

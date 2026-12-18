@@ -1,0 +1,16 @@
+[package]
+name = "test-fixtures"
+edition.workspace = true
+license.workspace = true
+readme = "README.md"
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+publish = false
+
+[dependencies]
+solana-pubkey.workspace = true
+solana-sha256-hasher.workspace = true
+
+[lints]
+workspace = true

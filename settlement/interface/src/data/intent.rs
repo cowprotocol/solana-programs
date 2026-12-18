@@ -599,8 +599,8 @@ mod tests {
 
     use super::fixtures::sample_intent;
     use super::*;
-    use crate::fixtures::pubkey_from_seed;
     use crate::SettlementError;
+    use test_fixtures::key::pubkey_from_seed;
 
     // Every shape an `OrderIntent` can take on its validated axes: the `kind`
     // enum and the `partially_fillable` flag bit.

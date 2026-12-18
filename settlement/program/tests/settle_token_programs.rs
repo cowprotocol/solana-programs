@@ -18,7 +18,7 @@ use solana_sdk::{
     signature::{Keypair, Signer},
     transaction::{Transaction, TransactionError},
 };
-use test_utils::util::keys::unique_pubkey;
+use test_svm::util::keys::unique_pubkey;
 
 mod common;
 

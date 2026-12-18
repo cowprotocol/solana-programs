@@ -23,7 +23,7 @@ use solana_sdk::{
     signature::{Keypair, Signer},
     transaction::TransactionError,
 };
-use test_utils::util::transaction::assert_instruction_error_at;
+use test_svm::util::transaction::assert_instruction_error_at;
 
 mod common;
 

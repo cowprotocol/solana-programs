@@ -23,7 +23,7 @@ pinocchio.workspace = true
 [dev-dependencies]
 litesvm.workspace = true
 solana-sdk.workspace = true
-test-utils.workspace = true
+test-svm.workspace = true
 
 [lints]
 workspace = true

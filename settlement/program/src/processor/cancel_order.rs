@@ -93,7 +93,6 @@ mod tests {
     use cow_settlement_interface::data::order::SIZE;
     use cow_settlement_interface::data::state::fixtures::state_account_bytes;
     use cow_settlement_interface::data::state::StateInitArgs;
-    use cow_settlement_interface::fixtures::pubkey_from_seed;
     use cow_settlement_interface::instruction::cancel_order::fixtures::{
         default_cancel_data, valid_intent_bytes, NUM_ACCOUNTS,
     };
@@ -103,6 +102,7 @@ mod tests {
     };
     use cow_settlement_interface::pda::order::find_order_pda;
     use std::sync::LazyLock;
+    use test_fixtures::key::pubkey_from_seed;
 
     use super::*;
 

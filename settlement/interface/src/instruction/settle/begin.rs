@@ -333,7 +333,6 @@ impl<'a, A> InstructionInputParsing<'a, A> for BeginSettleInput<'a, A> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixtures::pubkey_from_seed;
     use crate::instruction::fixtures::{
         fake_account, fake_account_from_array, fake_sequential_accounts,
     };
@@ -343,6 +342,7 @@ mod tests {
     use hex_literal::hex;
     use solana_account_view::AccountView;
     use solana_address::Address;
+    use test_fixtures::key::pubkey_from_seed;
 
     /// The fixed accounts every `BeginSettle` carries before its order accounts:
     /// the signing solver, the instructions sysvar, the settlement state PDA, and

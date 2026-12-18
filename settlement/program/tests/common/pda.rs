@@ -6,7 +6,7 @@ use solana_sdk::{
     pubkey::Pubkey,
     transaction::{Transaction, TransactionError},
 };
-use test_utils::util::{self, transaction::assert_instruction_error};
+use test_svm::util::{self, transaction::assert_instruction_error};
 
 /// Find a non-canonical PDA for `seeds` under `program_id`: a bump strictly
 /// below the canonical one that still derives an off-curve address. Such a PDA

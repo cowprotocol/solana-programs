@@ -44,8 +44,8 @@ pub fn find_order_pda(program_id: &Pubkey, uid: &Hash) -> (Pubkey, u8) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixtures::pubkey_from_seed;
     use crate::pda::tests::assert_distinct_versions_yield_distinct_pdas;
+    use test_fixtures::key::pubkey_from_seed;
 
     #[test]
     fn find_order_pda_uses_canonical_seeds() {

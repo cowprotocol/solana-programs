@@ -387,7 +387,7 @@ mod tests {
     use std::sync::LazyLock;
 
     use super::*;
-    use crate::fixtures::pubkey_from_seed;
+    use test_fixtures::key::pubkey_from_seed;
 
     /// Byte offset of the discriminator within the account.
     const DISCRIMINATOR_OFFSET: usize = 0;

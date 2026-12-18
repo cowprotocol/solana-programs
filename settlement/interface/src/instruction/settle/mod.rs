@@ -128,10 +128,10 @@ pub mod fixtures {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixtures::pubkey_from_seed;
     use crate::instruction::fixtures::fake_account;
     use hex_literal::hex;
     use solana_address::Address;
+    use test_fixtures::key::pubkey_from_seed;
 
     /// Builds an instruction-data byte vector from a list of field chunks, so a
     /// test can spell out the wire layout one field per line without repeating

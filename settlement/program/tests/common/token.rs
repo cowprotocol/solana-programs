@@ -26,7 +26,7 @@ use spl_token_2022_interface::{
     },
     state::{Account, Mint as Mint2022},
 };
-use test_utils::util::{
+use test_svm::util::{
     self,
     keys::{unique_keypair, unique_pubkey},
 };

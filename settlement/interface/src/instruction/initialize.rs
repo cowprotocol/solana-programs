@@ -166,13 +166,13 @@ pub mod fixtures {
 mod tests {
     use super::fixtures::{initialize_data, NUM_ACCOUNTS};
     use super::*;
-    use crate::fixtures::pubkey_from_seed;
     use crate::instruction::fixtures::{fake_account, fake_sequential_accounts};
     use crate::instruction::tests::{
         assert_readonly_nonsigner, assert_writable_nonsigner, assert_writable_signer,
     };
     use solana_account_view::AccountView;
     use solana_address::Address;
+    use test_fixtures::key::pubkey_from_seed;
 
     #[test]
     fn initialize_input_parses_valid_input() {

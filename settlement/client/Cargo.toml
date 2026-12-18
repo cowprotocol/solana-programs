@@ -19,6 +19,7 @@ solana-program-error.workspace = true
 [dev-dependencies]
 proptest.workspace = true
 cow-settlement-interface = { path = "../interface", version = "0.5.4", features = ["test-fixtures"] }
+test-fixtures.workspace = true
 
 [features]
 # Optional extra type derivation to support the `cow` CLI.

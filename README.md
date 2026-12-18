@@ -35,7 +35,10 @@ The repository is a Cargo workspace. Each on-chain program has its own directory
   - [`solver-authority/interface/`](./solver-authority/interface): shared types and the `Instruction` builders.
   - [`solver-authority/program/`](./solver-authority/program): the on-chain solver authority program.
 - [`test-cli/`](./test-cli): the `cow` CLI for interacting with the deployed programs. It depends on the published releases of the program crates, so it keeps working with the deployed programs while the code here moves ahead.
-- [`testing/`](./testing): crates shared by the programs' tests, `testing/utils` (test helpers) and `testing/cpi-caller` (a program for testing cross-program invocations).
+- [`testing/`](./testing): crates shared by the workspace's tests.
+  - [`testing/cpi-caller/`](./testing/cpi-caller): a program for testing cross-program invocations.
+  - [`testing/fixtures/`](./testing/fixtures): plain test values with no SVM dependency.
+  - [`testing/svm/`](./testing/svm): LiteSVM helpers for the programs' integration tests.
 
 ### How to build
 
