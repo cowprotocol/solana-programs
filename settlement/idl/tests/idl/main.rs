@@ -23,8 +23,8 @@ use std::{fs, path::PathBuf, sync::LazyLock};
 
 use serde_json::Value;
 
-const IDL_JSON: &str = include_str!("../../../idl/cow_settlement.json");
-const SCHEMA_JSON: &str = include_str!("../../../idl/schema/idl-spec-v0.1.0.json");
+const IDL_JSON: &str = include_str!("../../cow_settlement.json");
+const SCHEMA_JSON: &str = include_str!("../../schema/idl-spec-v0.1.0.json");
 
 static IDL: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(IDL_JSON).expect("IDL must be valid JSON"));

@@ -25,7 +25,7 @@ The repository is a Cargo workspace. Each on-chain program has its own directory
 - [`dev/`](./dev): dev tools, for example, `just` recipes shared by all programs.
 - [`settlement/`](./settlement): the settlement program.
   - [`settlement/client/`](./settlement/client): off-chain client helpers that re-export the builders from `interface` and add small convenience wrappers.
-  - [`settlement/idl/`](./settlement/idl): the IDL of the settlement program and its generated associated client libraries.
+  - [`settlement/idl/`](./settlement/idl): the IDL of the settlement program, the tests that check it against the Rust source, and its generated associated client libraries.
     - [`settlement/idl/client/js/`](./settlement/idl/client/js/): A Typescript client generated from the IDL
   - [`settlement/interface/`](./settlement/interface): shared types and the `Instruction` builders. Depends only on the lightweight crates so it can be consumed from both on-chain and off-chain code.
   - [`settlement/program/`](./settlement/program): the on-chain settlement program.
