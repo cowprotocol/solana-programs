@@ -1,0 +1,147 @@
+//! Off-chain instruction builders and on-chain input parsers for the solver
+//! authority program.
+//!
+//! Each submodule builds the [`solana_instruction::Instruction`] for a specific
+//! instruction, encoding its discriminator (see
+//! [`crate::SolverAuthorityInstruction`]) and laying out the required accounts.
+
+use solana_program_error::ProgramError;
+
+pub mod initialize;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, num_enum::TryFromPrimitive)]
+#[repr(u8)]
+#[num_enum(error_type(
+    name = ProgramError,
+    constructor = SolverAuthorityInstruction::unknown_discriminator,
+))]
+pub enum SolverAuthorityInstruction {
+    /// Creates the singleton state PDA, recording the authority. Succeeds only
+    /// once, and only when paid for by the hardcoded initializer.
+    Initialize = 0,
+}
+
+impl SolverAuthorityInstruction {
+    pub fn discriminator(self) -> u8 {
+        self as u8
+    }
+
+    fn unknown_discriminator(_: u8) -> ProgramError {
+        ProgramError::InvalidInstructionData
+    }
+}
+
+/// Recover the discriminator from the first byte of the payload and the
+/// remaining bytes to parse.
+/// Returns `InvalidInstructionData` for an insufficient length or an
+/// unknown discriminator.
+pub fn recover_discriminator(
+    instruction_data: &[u8],
+) -> Result<(SolverAuthorityInstruction, &[u8]), ProgramError> {
+    let discriminator = instruction_data
+        .first()
+        .copied()
+        .ok_or(ProgramError::InvalidInstructionData)
+        .and_then(SolverAuthorityInstruction::try_from)?;
+    Ok((discriminator, &instruction_data[1..]))
+}
+
+/// Shared components for parsing an instruction's input (data fields and
+/// accounts).
+///
+/// Implementations declare which [`SolverAuthorityInstruction`] discriminator
+/// they belong to and parse the remaining instruction data and accounts.
+///
+/// Parsing accounts is purely positional: they are picked out by their index in
+/// the slice, never by inspecting them. The account type `A` is left generic so
+/// the same layout can be parsed from any account representation, on-chain
+/// (`solana_account_view::AccountView`) or off-chain.
+pub trait InstructionInputParsing<'a, A>: Sized {
+    const DISCRIMINATOR: SolverAuthorityInstruction;
+
+    fn parse_body(instruction_data: &'a [u8], accounts: &'a [A]) -> Result<Self, ProgramError>;
+
+    fn parse(instruction_data: &'a [u8], accounts: &'a [A]) -> Result<Self, ProgramError> {
+        match recover_discriminator(instruction_data)? {
+            (discriminator, remaining_data) if discriminator == Self::DISCRIMINATOR => {
+                Self::parse_body(remaining_data, accounts)
+            }
+            _ => Err(ProgramError::InvalidInstructionData),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use solana_account_view::AccountView;
+
+    #[test]
+    fn input_parsing_rejects_different_discriminator() {
+        struct TestInputParsing {}
+        impl<'a> InstructionInputParsing<'a, AccountView> for TestInputParsing {
+            const DISCRIMINATOR: SolverAuthorityInstruction =
+                SolverAuthorityInstruction::Initialize;
+
+            fn parse_body(
+                _instruction_data: &'a [u8],
+                _accounts: &'a [AccountView],
+            ) -> Result<Self, ProgramError> {
+                Ok(Self {})
+            }
+        }
+
+        // There's a single instruction, so any other byte is a different
+        // (unknown) discriminator.
+        assert_eq!(
+            TestInputParsing::parse(&[42], &[]).err(),
+            Some(ProgramError::InvalidInstructionData),
+        );
+    }
+
+    #[test]
+    fn rejects_empty_payload() {
+        assert_eq!(
+            recover_discriminator(&[]),
+            Err(ProgramError::InvalidInstructionData),
+        );
+    }
+
+    #[test]
+    fn rejects_unknown_discriminator() {
+        // 42 is outside the set of valid discriminators.
+        assert_eq!(
+            recover_discriminator(&[42]),
+            Err(ProgramError::InvalidInstructionData),
+        );
+    }
+
+    #[test]
+    fn forwards_trailing_bytes() {
+        assert!(matches!(
+            recover_discriminator(&[
+                SolverAuthorityInstruction::Initialize.discriminator(),
+                42 // unused
+            ]),
+            Ok((SolverAuthorityInstruction::Initialize, [42])),
+        ));
+    }
+
+    #[test]
+    fn instruction_try_from_partitions_all_bytes() {
+        for i in u8::MIN..=u8::MAX {
+            match SolverAuthorityInstruction::try_from(i) {
+                Ok(ix) => assert_eq!(ix as u8, i),
+                Err(err) => assert_eq!(err, ProgramError::InvalidInstructionData),
+            }
+        }
+    }
+
+    #[test]
+    fn instruction_try_from_matches_initialize() {
+        assert_eq!(
+            SolverAuthorityInstruction::try_from(0),
+            Ok(SolverAuthorityInstruction::Initialize)
+        );
+    }
+}

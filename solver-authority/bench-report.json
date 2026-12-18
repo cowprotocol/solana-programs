@@ -1,0 +1,11 @@
+{
+  "accounts": {
+    "initialize/happy_path_initializes_state_pda_with_expected_data": 4
+  },
+  "compute_units": {
+    "initialize/happy_path_initializes_state_pda_with_expected_data": 4501
+  },
+  "transaction_bytes": {
+    "initialize/happy_path_initializes_state_pda_with_expected_data": 269
+  }
+}

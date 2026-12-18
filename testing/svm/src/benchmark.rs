@@ -12,12 +12,14 @@ const BENCH_REPORT_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../targe
 #[derive(Debug, Clone, Copy)]
 pub enum Program {
     Settlement,
+    SolverAuthority,
 }
 
 impl Program {
     fn report_dir(self) -> String {
         let name = match self {
             Self::Settlement => "settlement",
+            Self::SolverAuthority => "solver-authority",
         };
         format!("{BENCH_REPORT_DIR}/{name}")
     }
