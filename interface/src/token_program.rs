@@ -2,7 +2,6 @@
 
 use solana_program_error::ProgramError;
 use solana_pubkey::Pubkey;
-pub use solana_sdk_ids::sysvar::instructions::ID as INSTRUCTIONS_SYSVAR_ID;
 
 /// A token program a token-moving instruction accepts.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]

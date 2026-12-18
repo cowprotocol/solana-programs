@@ -3,7 +3,7 @@
 pub mod pda;
 mod processor;
 
-pub use pda::ID;
+use pda::ID;
 use pinocchio::entrypoint;
 use processor::process_instruction;
 
