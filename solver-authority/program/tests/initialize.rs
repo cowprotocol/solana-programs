@@ -129,7 +129,7 @@ fn rejects_a_payer_other_than_the_initializer() {
         payer: payer.pubkey(),
         authority: unique_pubkey(),
     };
-    let tx = common::signed_tx(&svm, &payer, ix);
+    let tx = common::signed_tx(&svm, &payer, &payer, ix);
 
     assert_instruction_error(
         svm.send_transaction(tx).map_err(|meta| meta.err),
@@ -149,7 +149,7 @@ fn rejects_the_initializer_as_a_nonsigner() {
     }
     .into();
     ix.accounts[0].is_signer = false;
-    let tx = common::signed_tx(&svm, &payer, ix);
+    let tx = common::signed_tx(&svm, &payer, &payer, ix);
 
     assert_instruction_error(
         svm.send_transaction(tx).map_err(|meta| meta.err),

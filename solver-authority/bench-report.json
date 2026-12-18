@@ -1,11 +1,14 @@
 {
   "accounts": {
-    "initialize/happy_path_initializes_state_pda_with_expected_data": 4
+    "initialize/happy_path_initializes_state_pda_with_expected_data": 4,
+    "transfer_authority/transfers_the_authority": 5
   },
   "compute_units": {
-    "initialize/happy_path_initializes_state_pda_with_expected_data": 4501
+    "initialize/happy_path_initializes_state_pda_with_expected_data": 4520,
+    "transfer_authority/transfers_the_authority": 141
   },
   "transaction_bytes": {
-    "initialize/happy_path_initializes_state_pda_with_expected_data": 269
+    "initialize/happy_path_initializes_state_pda_with_expected_data": 269,
+    "transfer_authority/transfers_the_authority": 333
   }
 }
