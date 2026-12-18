@@ -16,7 +16,7 @@ use crate::common::{
 use cow_settlement_client::instruction::Pull;
 use cow_settlement_interface::{pda::order::find_order_pda, SettlementError};
 use solana_sdk::signer::Signer;
-use test_utils::{util_keys::unique_keypair, util_transaction::assert_instruction_error};
+use test_utils::util::{keys::unique_keypair, transaction::assert_instruction_error};
 
 mod common;
 

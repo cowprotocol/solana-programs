@@ -19,11 +19,11 @@ use crate::common::benchmark::{send_transaction_metered, BenchLabel};
 use crate::common::buffer::ensure_buffer_exists;
 use crate::common::token_2022::Extensions;
 use crate::common::InitializedParams;
-use test_utils::{
-    util_account::lamports,
-    util_keys::{unique_keypair, unique_pubkey},
-    util_lookup_table,
-    util_transaction::assert_instruction_error,
+use test_utils::util::{
+    account::lamports,
+    keys::{unique_keypair, unique_pubkey},
+    lookup_table,
+    transaction::assert_instruction_error,
 };
 
 mod common;
@@ -797,7 +797,7 @@ fn max_buffers_reclaim_via_lookup_table(
     program_id: &Pubkey,
     reclaim_authority: &Keypair,
 ) -> usize {
-    util_lookup_table::max_items(svm, |svm, n| {
+    lookup_table::max_items(svm, |svm, n| {
         let buffers: Vec<(Pubkey, Pubkey, u64)> = (0..n)
             .map(|_| (unique_pubkey(), unique_pubkey(), 0))
             .collect();
@@ -809,7 +809,7 @@ fn max_buffers_reclaim_via_lookup_table(
             token_program: active_token::address(),
             buffers: &buffers,
         };
-        util_lookup_table::tx(svm, reclaim_authority, ix)
+        lookup_table::tx(svm, reclaim_authority, ix)
     })
 }
 
@@ -895,7 +895,7 @@ fn max_buffers_in_one_instruction() {
         token_program: active_token::program(),
         mints: &reclaim_mints,
     };
-    let tx = util_lookup_table::tx(&mut svm, &reclaim_authority, ix);
+    let tx = lookup_table::tx(&mut svm, &reclaim_authority, ix);
     let txresult = send_transaction_metered(&mut svm, tx, BenchLabel::ReclaimBuffer)
         .expect("a transaction filled to the buffer limit should succeed");
 

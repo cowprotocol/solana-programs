@@ -195,7 +195,7 @@ Prerequisite: the CLI is built from the current settlement code, that is, the ro
 Each crate has its own version in its `Cargo.toml`. Bump only the crates that changed, following semver for their own API:
 
 - `settlement/interface`: its MAJOR.MINOR version is part of every PDA's seeds. Bump the minor version if and only if the storage layout changes: this relocates all program storage, so it requires a new deployment. Any other change is a patch bump.
-- `settlement/program`: the IDL carries this version, so also update `metadata.version` in `settlement/idl/cow_settlement.json` (the IDL tests fail otherwise).
+- `settlement/program`: the IDL carries this version, so also update `metadata.version` in `settlement/idl/cow_settlement.json` and the version of `settlement/idl/Cargo.toml` (the IDL tests compare the two).
 - `settlement/client`: if it needs a newer interface, also update the `version` of its interface dependencies.
 - `settlement/idl/client/js/package.json`: the version of the JS client package.
 

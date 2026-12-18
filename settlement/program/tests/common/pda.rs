@@ -6,7 +6,7 @@ use solana_sdk::{
     pubkey::Pubkey,
     transaction::{Transaction, TransactionError},
 };
-use test_utils::{util_account, util_transaction::assert_instruction_error};
+use test_utils::util::{self, transaction::assert_instruction_error};
 
 /// Find a non-canonical PDA for `seeds` under `program_id`: a bump strictly
 /// below the canonical one that still derives an off-curve address. Such a PDA
@@ -143,5 +143,5 @@ pub fn assert_security_creation_survives_prefund(
     let created = svm
         .get_account(account)
         .expect("account should exist after creation");
-    util_account::assert_rent_exempt(svm, &created);
+    util::account::assert_rent_exempt(svm, &created);
 }

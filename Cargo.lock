@@ -3399,7 +3399,6 @@ dependencies = [
  "const-crypto",
  "cow-settlement-client 0.5.4",
  "cow-settlement-interface 0.5.4",
- "jsonschema",
  "litesvm",
  "litesvm-token",
  "pastey",
@@ -3408,7 +3407,6 @@ dependencies = [
  "pinocchio-token",
  "pinocchio-token-2022",
  "proptest",
- "serde_json",
  "solana-address 2.6.1",
  "solana-compute-budget",
  "solana-hash 4.5.0",
@@ -3421,8 +3419,18 @@ dependencies = [
  "solana-system-interface 3.2.0",
  "spl-associated-token-account-interface",
  "spl-token-2022-interface 3.1.1",
- "syn 2.0.119",
  "test-utils",
+]
+
+[[package]]
+name = "settlement-idl"
+version = "0.5.4"
+dependencies = [
+ "cow-settlement-interface 0.5.4",
+ "jsonschema",
+ "serde_json",
+ "settlement",
+ "syn 2.0.119",
 ]
 
 [[package]]

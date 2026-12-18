@@ -3,7 +3,7 @@
 use litesvm::LiteSVM;
 use solana_sdk::{account::Account, pubkey::Pubkey};
 
-use crate::util_keys::unique_pubkey;
+use crate::util::keys::unique_pubkey;
 
 pub fn create_account_at(svm: &mut LiteSVM, address: Pubkey, owner: &Pubkey, data: &[u8]) {
     let lamports = svm.minimum_balance_for_rent_exemption(data.len());

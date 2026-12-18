@@ -1,5 +1,5 @@
 use litesvm::LiteSVM;
-use test_utils::util_keys::unique_pubkey;
+use test_utils::util::keys::unique_pubkey;
 
 const PROGRAM_SO: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
