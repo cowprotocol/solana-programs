@@ -982,6 +982,7 @@ version = "0.1.0"
 dependencies = [
  "cow-solver-authority-interface",
  "solana-program-error",
+ "solana-pubkey 4.2.1",
  "test-fixtures",
 ]
 
@@ -6060,6 +6061,8 @@ dependencies = [
 name = "test-fixtures"
 version = "0.0.0"
 dependencies = [
+ "solana-account-view",
+ "solana-instruction",
  "solana-pubkey 4.2.1",
  "solana-sha256-hasher",
 ]

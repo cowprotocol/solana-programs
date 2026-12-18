@@ -94,13 +94,15 @@ mod tests {
     use crate::pda::ID as PROGRAM_ID;
     use cow_settlement_interface::data::intent::OrderIntent;
     use cow_settlement_interface::data::order::fixtures::OrderFields;
-    use cow_settlement_interface::instruction::{
-        fixtures::{fake_account, fake_account_with_data, fake_sequential_accounts},
-        reclaim_order::fixtures::{default_reclaim_data, NUM_ACCOUNTS},
+    use cow_settlement_interface::instruction::reclaim_order::fixtures::{
+        default_reclaim_data, NUM_ACCOUNTS,
     };
     use cow_settlement_interface::pda::order::find_order_pda;
     use cow_settlement_interface::SettlementInstruction;
     use pinocchio::Address;
+    use test_fixtures::account_view::{
+        fake_account, fake_account_with_data, fake_sequential_accounts,
+    };
 
     use super::*;
 

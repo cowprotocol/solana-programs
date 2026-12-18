@@ -65,11 +65,11 @@ mod tests {
         settlement_owned_order_data, NUM_ACCOUNTS,
     };
     use cow_settlement_interface::instruction::create_settlement_owned_order::SYSTEM_PROGRAM_ID;
-    use cow_settlement_interface::instruction::fixtures::{
-        fake_account, fake_account_with_data, fake_sequential_accounts, fake_signer,
-    };
     use pinocchio::error::ProgramError;
     use std::sync::LazyLock;
+    use test_fixtures::account_view::{
+        fake_account, fake_account_with_data, fake_sequential_accounts, fake_signer,
+    };
     use test_fixtures::key::pubkey_from_seed;
 
     use super::*;

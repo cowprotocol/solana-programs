@@ -28,7 +28,7 @@ use test_svm::util::{
     self,
     instruction::strip_signer,
     keys::{unique_keypair, unique_pubkey},
-    transaction::assert_instruction_error,
+    transaction::{assert_instruction_error, assert_rejected_as_noncanonical_pda},
 };
 
 mod common;
@@ -448,7 +448,7 @@ mod user_owned {
             let wrong_pda = unique_pubkey();
             f.use_order_pda(wrong_pda);
             let tx = f.transaction();
-            common::pda::assert_rejected_as_noncanonical(&mut f.svm, tx, &wrong_pda);
+            assert_rejected_as_noncanonical_pda(&mut f.svm, tx, &wrong_pda);
         }
     }
 }

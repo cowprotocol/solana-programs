@@ -450,13 +450,13 @@ mod tests {
     use cow_settlement_interface::data::intent::fixtures::{arb_order_intent, sample_intent};
     use cow_settlement_interface::data::intent::{EncodedOrderIntent, Flags, OrderIntent};
     use cow_settlement_interface::fixtures::IntoNonZero;
-    use cow_settlement_interface::instruction::fixtures::fake_account;
     use cow_settlement_interface::instruction::settle::fixtures::arb_pushes;
     use cow_settlement_interface::instruction::settle::{FinalizeSettle, FinalizeSettleInput};
     use cow_settlement_interface::instruction::InstructionInputParsing;
     use cow_settlement_interface::Pubkey;
     use proptest::prelude::*;
     use solana_instruction::{BorrowedAccountMeta, BorrowedInstruction, Instruction};
+    use test_fixtures::account_view::fake_account;
 
     /// The largest value any amount can take on-chain (an SPL amount is a `u64`).
     const MAX: u64 = u64::MAX;

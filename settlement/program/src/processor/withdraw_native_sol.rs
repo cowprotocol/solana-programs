@@ -68,14 +68,14 @@ mod tests {
     use crate::pda::state::STATE_PDA;
     use cow_settlement_interface::data::state::fixtures::state_account_bytes;
     use cow_settlement_interface::data::state::StateInitArgs;
-    use cow_settlement_interface::instruction::fixtures::{
-        fake_account, fake_account_with_data, fake_sequential_accounts, fake_signer,
-    };
     use cow_settlement_interface::instruction::withdraw_native_sol::fixtures::{
         withdraw_native_sol_data, NUM_ACCOUNTS,
     };
     use pinocchio::error::ProgramError;
     use std::sync::LazyLock;
+    use test_fixtures::account_view::{
+        fake_account, fake_account_with_data, fake_sequential_accounts, fake_signer,
+    };
     use test_fixtures::key::pubkey_from_seed;
 
     use super::*;

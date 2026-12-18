@@ -1,6 +1,11 @@
 //! Assertions on transaction outcomes.
 
-use solana_sdk::{instruction::InstructionError, transaction::TransactionError};
+use litesvm::LiteSVM;
+use solana_sdk::{
+    instruction::InstructionError,
+    pubkey::Pubkey,
+    transaction::{Transaction, TransactionError},
+};
 
 /// Assert that the transaction failed with `expected` on its first
 /// instruction. Use [`assert_instruction_error_at`] when the failing
@@ -22,5 +27,21 @@ pub fn assert_instruction_error_at<T>(
     assert_eq!(
         result.err(),
         Some(TransactionError::InstructionError(ix_idx, expected.into()))
+    );
+}
+
+/// Send `tx` and assert it's rejected because `pda` is not the canonical
+/// address the program signs for. The runtime grants the PDA signature only
+/// for the canonical address, so signing `CreateAccount` for any other `pda`
+/// fails the CPI with `PrivilegeEscalation` and leaves `pda` uncreated.
+#[track_caller]
+pub fn assert_rejected_as_noncanonical_pda(svm: &mut LiteSVM, tx: Transaction, pda: &Pubkey) {
+    assert_instruction_error(
+        svm.send_transaction(tx).map_err(|meta| meta.err),
+        InstructionError::PrivilegeEscalation,
+    );
+    assert!(
+        svm.get_account(pda).is_none(),
+        "rejected PDA must not have been created"
     );
 }

@@ -9,7 +9,9 @@ keywords.workspace = true
 publish = false
 
 [dependencies]
-solana-pubkey.workspace = true
+solana-account-view.workspace = true
+solana-instruction.workspace = true
+solana-pubkey = { workspace = true, features = ["curve25519"] }
 solana-sha256-hasher.workspace = true
 
 [lints]
