@@ -24,11 +24,11 @@ use crate::common::{
     order::{read_order, sample_intent},
     send_with_signers, setup_init, InitializedParams,
 };
-use test_utils::{
-    util_account,
-    util_instruction::strip_signer,
-    util_keys::{unique_keypair, unique_pubkey},
-    util_transaction::assert_instruction_error,
+use test_utils::util::{
+    self,
+    instruction::strip_signer,
+    keys::{unique_keypair, unique_pubkey},
+    transaction::assert_instruction_error,
 };
 
 mod common;
@@ -192,7 +192,7 @@ impl Fixture {
             expected.encode(),
             "the order must be cancelled and otherwise as placed"
         );
-        util_account::assert_rent_exempt(&self.svm, &account);
+        util::account::assert_rent_exempt(&self.svm, &account);
     }
 
     /// Send the cancellation, expecting it to fail with `expected` and to leave
@@ -261,7 +261,7 @@ impl Fixture {
             .svm
             .get_account(&STATE_PDA)
             .expect("state account must exist after initialization");
-        let copy = util_account::create_account(&mut self.svm, &state.owner, &state.data);
+        let copy = util::account::create_account(&mut self.svm, &state.owner, &state.data);
         assert_eq!(
             self.cancel.state_pda.replace(copy),
             Some(STATE_PDA),

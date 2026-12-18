@@ -31,7 +31,7 @@ use solana_sdk::{
     signature::{Keypair, Signer},
     transaction::{Transaction, TransactionError},
 };
-use test_utils::util_keys::unique_keypair;
+use test_utils::util::keys::unique_keypair;
 
 pub const PROGRAM_SO: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),

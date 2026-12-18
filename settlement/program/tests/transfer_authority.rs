@@ -16,7 +16,7 @@ use crate::common::{
     benchmark::{send_transaction_metered, BenchLabel},
     setup_init, signed_tx, InitializedParams,
 };
-use test_utils::{util_keys::unique_keypair, util_transaction::assert_instruction_error};
+use test_utils::util::{keys::unique_keypair, transaction::assert_instruction_error};
 
 mod common;
 

@@ -20,7 +20,7 @@ use crate::common::{
     benchmark::{send_transaction_metered, BenchLabel},
     signed_tx,
 };
-use test_utils::{util_account::lamports, util_keys::unique_pubkey};
+use test_utils::util::{account::lamports, keys::unique_pubkey};
 
 mod common;
 

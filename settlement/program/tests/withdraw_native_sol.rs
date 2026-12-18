@@ -11,10 +11,11 @@ use solana_sdk::signature::Signer;
 
 use crate::common::benchmark::{send_transaction_metered, BenchLabel};
 use crate::common::{buffer, send_with_signers, InitializedParams};
-use test_utils::{
-    util_account::{self, lamports},
-    util_keys::{unique_keypair, unique_pubkey},
-    util_transaction::assert_instruction_error,
+use test_utils::util::{
+    self,
+    account::lamports,
+    keys::{unique_keypair, unique_pubkey},
+    transaction::assert_instruction_error,
 };
 
 mod common;
@@ -57,7 +58,7 @@ fn happy_path_withdraws_to_a_recipient_chosen_by_the_authority() {
         authority_before,
         "the authority must not be credited when it named someone else"
     );
-    util_account::assert_rent_exempt(
+    util::account::assert_rent_exempt(
         &svm,
         &svm.get_account(&NATIVE_SOL_BUFFER_PDA)
             .expect("the native SOL buffer must survive the withdrawal"),
@@ -210,7 +211,7 @@ fn assert_overdraw_is_capped(requested: impl FnOnce(u64) -> u64) {
         lamports(&svm, &NATIVE_SOL_BUFFER_PDA),
         native_buffer_balance.strict_sub(FUNDING)
     );
-    util_account::assert_rent_exempt(
+    util::account::assert_rent_exempt(
         &svm,
         &svm.get_account(&NATIVE_SOL_BUFFER_PDA)
             .expect("the native SOL buffer must survive the capped withdrawal"),
@@ -248,7 +249,7 @@ fn rejects_a_non_canonical_native_sol_buffer() {
             ..
         },
     ) = common::setup_init();
-    let impostor_buffer = util_account::create_account(&mut svm, &program_id, &[]);
+    let impostor_buffer = util::account::create_account(&mut svm, &program_id, &[]);
     let impostor_funded = lamports(&svm, &impostor_buffer) + FUNDING;
     svm.airdrop(&impostor_buffer, FUNDING)
         .expect("airdrop should succeed");

@@ -22,10 +22,10 @@ use crate::common::{
     state::solvers,
     InitializedParams,
 };
-use test_utils::{
-    util_account::lamports,
-    util_keys::{unique_keypair, unique_pubkey},
-    util_transaction::assert_instruction_error,
+use test_utils::util::{
+    account::lamports,
+    keys::{unique_keypair, unique_pubkey},
+    transaction::assert_instruction_error,
 };
 
 mod common;

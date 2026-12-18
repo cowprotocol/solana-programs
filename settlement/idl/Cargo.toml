@@ -1,0 +1,22 @@
+[package]
+name = "settlement-idl"
+# The IDL tests check `metadata.version` in `cow_settlement.json` against
+# this version, so it must match `settlement/program`.
+version = "0.5.4"
+edition.workspace = true
+license.workspace = true
+readme = "../README.md"
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+publish = false
+
+[dev-dependencies]
+cow-settlement-interface = { path = "../interface" }
+jsonschema.workspace = true
+serde_json.workspace = true
+settlement = { path = "../program" }
+syn.workspace = true
+
+[lints]
+workspace = true
