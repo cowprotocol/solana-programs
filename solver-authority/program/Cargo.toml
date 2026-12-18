@@ -18,11 +18,16 @@ name = "cow_solver_authority"
 crate-type = ["cdylib", "lib"]
 
 [dependencies]
-pinocchio.workspace = true
+pinocchio = { workspace = true, features = ["cpi"] }
+pinocchio-system.workspace = true
+cow-solver-authority-interface = { path = "../interface" }
 
 [dev-dependencies]
 litesvm.workspace = true
+cow-solver-authority-client = { path = "../client" }
+cow-solver-authority-interface = { path = "../interface", features = ["test-fixtures"] }
 solana-sdk.workspace = true
+test-fixtures.workspace = true
 test-svm.workspace = true
 
 [lints]

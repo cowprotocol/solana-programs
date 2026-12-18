@@ -981,6 +981,7 @@ name = "cow-solver-authority-client"
 version = "0.1.0"
 dependencies = [
  "cow-solver-authority-interface",
+ "solana-instruction",
  "solana-program-error",
  "solana-pubkey 4.2.1",
  "test-fixtures",
@@ -991,8 +992,12 @@ name = "cow-solver-authority-interface"
 version = "0.1.0"
 dependencies = [
  "arrayref",
+ "num_enum",
+ "solana-account-view",
+ "solana-instruction",
  "solana-program-error",
  "solana-pubkey 4.2.1",
+ "solana-system-interface 3.2.0",
  "test-fixtures",
 ]
 
@@ -5616,9 +5621,13 @@ dependencies = [
 name = "solver-authority"
 version = "0.1.0"
 dependencies = [
+ "cow-solver-authority-client",
+ "cow-solver-authority-interface",
  "litesvm",
  "pinocchio",
+ "pinocchio-system",
  "solana-sdk",
+ "test-fixtures",
  "test-svm",
 ]
 
