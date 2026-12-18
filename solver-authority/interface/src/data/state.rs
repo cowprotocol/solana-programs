@@ -125,6 +125,18 @@ impl<T: DerefMut<Target = [u8]>> StateAccount<T> {
         }
         Ok(Self(bytes))
     }
+
+    fn state_mut(&mut self) -> &mut [u8; WIDTH_STATE] {
+        self.0
+            .deref_mut()
+            .try_into()
+            .expect("state length is guaranteed by any constructor of `StateAccount`")
+    }
+
+    /// Set the authority to `new` in place.
+    pub fn set_authority(&mut self, new: &Pubkey) {
+        *state_slots_mut(self.state_mut()).authority = new.to_bytes();
+    }
 }
 
 /// Test scaffolding for building state-account bytes, shared by this crate's
@@ -217,6 +229,21 @@ mod tests {
         assert_eq!(
             StateAccount::attach(&bytes[..]).err(),
             Some(ProgramError::InvalidAccountData),
+        );
+    }
+
+    #[test]
+    fn set_authority_updates_only_the_authority() {
+        let mut bytes = state_bytes();
+        let new_authority = pubkey_from_seed("new authority");
+        let mut state = StateAccount::attach(&mut bytes[..]).expect("valid state");
+        state.set_authority(&new_authority);
+
+        assert_eq!(
+            bytes,
+            super::fixtures::state_account_bytes(&StateInitArgs {
+                authority: new_authority
+            }),
         );
     }
 

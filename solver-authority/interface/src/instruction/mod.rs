@@ -8,6 +8,7 @@
 use solana_program_error::ProgramError;
 
 pub mod initialize;
+pub mod transfer_authority;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, num_enum::TryFromPrimitive)]
 #[repr(u8)]
@@ -19,6 +20,9 @@ pub enum SolverAuthorityInstruction {
     /// Creates the singleton state PDA, recording the authority. Succeeds only
     /// once, and only when paid for by the hardcoded initializer.
     Initialize = 0,
+    /// Transfers the authority to another account in a single step. Only the
+    /// current authority may sign the transfer.
+    TransferAuthority = 1,
 }
 
 impl SolverAuthorityInstruction {
@@ -91,10 +95,12 @@ mod tests {
             }
         }
 
-        // There's a single instruction, so any other byte is a different
-        // (unknown) discriminator.
+        let mut data = [0; 42];
+        let different_discriminator = SolverAuthorityInstruction::TransferAuthority;
+        assert_ne!(TestInputParsing::DISCRIMINATOR, different_discriminator);
+        data[0] = different_discriminator.discriminator();
         assert_eq!(
-            TestInputParsing::parse(&[42], &[]).err(),
+            TestInputParsing::parse(&data, &[]).err(),
             Some(ProgramError::InvalidInstructionData),
         );
     }

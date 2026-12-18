@@ -1,9 +1,11 @@
 //! Instruction dispatch for the solver authority program.
 
 mod initialize;
+mod transfer_authority;
 mod utils;
 
 use initialize::process_initialize;
+use transfer_authority::process_transfer_authority;
 
 use cow_solver_authority_interface::{recover_discriminator, SolverAuthorityInstruction};
 use pinocchio::{AccountView, Address, ProgramResult};
@@ -17,6 +19,9 @@ pub fn process_instruction(
     match discriminator {
         SolverAuthorityInstruction::Initialize => {
             process_initialize(program_id, accounts, instruction_data)
+        }
+        SolverAuthorityInstruction::TransferAuthority => {
+            process_transfer_authority(program_id, accounts, instruction_data)
         }
     }
 }
