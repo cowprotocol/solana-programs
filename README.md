@@ -16,7 +16,7 @@ A Node.JS runtime is also necessary for generating client libraries from the IDL
 
 Common dev tasks are exposed via [`just`](https://just.systems/) recipes (see `Justfile`).
 Most package managers provide this package, see [list of available Just packages](https://just.systems/man/en/packages.html).
-Run `just` to see what's available. Recipes specific to one program are grouped in its module, e.g., `just settlement::deploy`.
+Run `just` to see what's available. Recipes specific to one program are grouped in its module, e.g., `just settlement::deploy` (or equivalently, `just settlement deploy`).
 
 ## Repository layout
 
