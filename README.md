@@ -7,6 +7,7 @@ This repository hosts the Solana implementation. The protocol is also live on Et
 ## Programs
 
 - [Settlement](./settlement): the program that settles user intents. Its README covers the audit, the design documents, deployment, and releases.
+- [Solver authority](./solver-authority): the program that holds the settlement program's solver authority role and lets delegated accounts add and remove solvers.
 
 ## Development
 
@@ -29,6 +30,10 @@ The repository is a Cargo workspace. Each on-chain program has its own directory
     - [`settlement/idl/client/js/`](./settlement/idl/client/js/): A Typescript client generated from the IDL
   - [`settlement/interface/`](./settlement/interface): shared types and the `Instruction` builders. Depends only on the lightweight crates so it can be consumed from both on-chain and off-chain code.
   - [`settlement/program/`](./settlement/program): the on-chain settlement program.
+- [`solver-authority/`](./solver-authority): the solver authority program.
+  - [`solver-authority/client/`](./solver-authority/client): off-chain client helpers built on top of `interface`.
+  - [`solver-authority/interface/`](./solver-authority/interface): shared types and the `Instruction` builders.
+  - [`solver-authority/program/`](./solver-authority/program): the on-chain solver authority program.
 - [`test-cli/`](./test-cli): the `cow` CLI for interacting with the deployed programs. It depends on the published releases of the program crates, so it keeps working with the deployed programs while the code here moves ahead.
 - [`testing/`](./testing): crates shared by the programs' tests, `testing/utils` (test helpers) and `testing/cpi-caller` (a program for testing cross-program invocations).
 

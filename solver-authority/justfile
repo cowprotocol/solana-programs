@@ -1,0 +1,6 @@
+# The solver authority program's cargo library name (the on-chain artifact is `<library_name>.so`).
+library_name := "cow_solver_authority"
+# The program crate's manifest, relative to the repository root.
+manifest := "solver-authority/program/Cargo.toml"
+
+import '../dev/program.just'
