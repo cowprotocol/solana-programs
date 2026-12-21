@@ -7,8 +7,9 @@ use std::str::FromStr;
 
 use anyhow::Context as _;
 use clap::ValueEnum;
-use cow_settlement_client::cow_settlement_interface::{pda::order, Pubkey, BARN_ID, PROD_ID};
+use cow_settlement_client::cow_settlement_interface::{pda::order, BARN_ID, PROD_ID};
 use solana_hash::Hash;
+use solana_pubkey::Pubkey;
 use solana_sdk::signature::{read_keypair_file, Keypair};
 
 /// Spelled as its lowercase clap name (`prod` / `barn`), so it round-trips

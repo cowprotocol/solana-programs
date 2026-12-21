@@ -3,13 +3,14 @@ use cow_settlement_client::cow_settlement_interface::{
     data::intent::{EncodedOrderIntent, OrderIntent},
     instruction::cancel_order::CancelOrder,
     pda::order::find_order_pda,
-    Instruction, SettlementError,
+    SettlementError,
 };
 use cow_settlement_client::instruction::{
     CancelSettlementOwnedOrder, CreateOrder, CreateSettlementOwnedOrder,
 };
 use cow_settlement_client::pda::order::DecodedOrderAccount;
 use litesvm::{types::TransactionMetadata, LiteSVM};
+use solana_instruction::Instruction;
 use solana_sdk::{
     account::Account,
     instruction::InstructionError,

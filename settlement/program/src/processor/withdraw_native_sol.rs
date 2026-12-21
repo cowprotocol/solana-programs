@@ -10,12 +10,13 @@ use crate::pda::{buffer::NATIVE_SOL_BUFFER_PDA, state::validate_is_state_pda};
 use cow_settlement_interface::{
     data::state::StateAccount,
     instruction::{withdraw_native_sol::WithdrawNativeSolInput, InstructionInputParsing},
-    Pubkey, Role, SettlementError,
+    Role, SettlementError,
 };
 use pinocchio::{
     sysvars::{rent::Rent, Sysvar},
     AccountView, ProgramResult,
 };
+use solana_pubkey::Pubkey;
 
 use crate::processor::utils::lamports::move_lamports;
 

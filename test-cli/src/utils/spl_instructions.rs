@@ -2,8 +2,8 @@
 
 use super::{pda::find_state_pda, token};
 use anyhow::Context as _;
-use cow_settlement_client::cow_settlement_interface::Pubkey;
 use solana_instruction::Instruction;
+use solana_pubkey::Pubkey;
 use solana_rpc_client::rpc_client::RpcClient;
 use spl_token_2022_interface::instruction::{self as token_ix};
 

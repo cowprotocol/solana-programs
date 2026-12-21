@@ -1,13 +1,11 @@
 //! Off-chain decoded snapshot of a settlement order account.
 
-use cow_settlement_interface::{
-    data::{
-        intent::{EncodedOrderIntent, OrderIntent},
-        order::{OrderAccount, SIZE},
-    },
-    Pubkey,
+use cow_settlement_interface::data::{
+    intent::{EncodedOrderIntent, OrderIntent},
+    order::{OrderAccount, SIZE},
 };
 use solana_program_error::ProgramError;
+use solana_pubkey::Pubkey;
 
 /// The body stored in an order PDA.
 #[cfg_attr(any(test, feature = "test-fixtures"), derive(Default))]

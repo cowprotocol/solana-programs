@@ -13,8 +13,9 @@ use cow_settlement_interface::{
     instruction::{
         create_settlement_owned_order::CreateSettlementOwnedOrderInput, InstructionInputParsing,
     },
-    Pubkey, Role, SettlementError,
+    Role, SettlementError,
 };
+use solana_pubkey::Pubkey;
 
 use crate::pda::state::validate_is_state_pda;
 use pinocchio::{AccountView, Address, ProgramResult};

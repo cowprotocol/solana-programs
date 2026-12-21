@@ -106,8 +106,9 @@ mod tests {
             reclaim_order::ReclaimOrder, transfer_authority::TransferAuthority,
         },
         token_program::TokenProgram,
-        Instruction, Role,
+        Role,
     };
+    use solana_instruction::Instruction;
     use test_fixtures::key::pubkey_from_seed;
 
     /// One buildable instruction per discriminator. The exhaustive match makes

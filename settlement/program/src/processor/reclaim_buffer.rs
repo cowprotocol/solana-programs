@@ -7,8 +7,9 @@ use cow_settlement_interface::{
         InstructionInputParsing,
     },
     pda::buffer::find_buffer_pda,
-    Pubkey, Role, SettlementError,
+    Role, SettlementError,
 };
+use solana_pubkey::Pubkey;
 
 use crate::pda::state::validate_is_state_pda;
 use pinocchio::{AccountView, Address, ProgramResult};
@@ -114,9 +115,9 @@ mod tests {
         ReclaimBuffer as ReclaimBufferIx, ACCOUNTS_PER_BUFFER,
     };
     use cow_settlement_interface::token_program::TokenProgram;
-    use cow_settlement_interface::Instruction;
     use litesvm_token::spl_token::state::{Account as SplTokenAccount, AccountState};
     use pinocchio::error::ProgramError;
+    use solana_instruction::Instruction;
     use solana_program_pack::Pack;
     use test_fixtures::key::pubkey_from_seed;
 
