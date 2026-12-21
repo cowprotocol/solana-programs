@@ -14,12 +14,12 @@ use solana_sdk::{
 use test_svm::util::{
     account::create_account,
     keys::{unique_keypair, unique_pubkey},
-    transaction::assert_instruction_error,
+    transaction::{assert_instruction_error, send, signed_tx},
 };
 
 use crate::common::{
     benchmark::{send_transaction_metered, BenchLabel},
-    setup_init, signed_tx, InitializedParams,
+    setup_init, InitializedParams,
 };
 
 mod common;
@@ -49,10 +49,7 @@ fn transfer(
         authority: signer.pubkey(),
         new_authority: *new_authority,
     };
-    let tx = signed_tx(svm, &params.payer, signer, ix);
-    svm.send_transaction(tx)
-        .map(|_| ())
-        .map_err(|meta| meta.err)
+    send(svm, &params.payer, &[signer], [ix]).map(|_| ())
 }
 
 #[test]
@@ -65,7 +62,7 @@ fn transfers_the_authority() {
         authority: params.authority.pubkey(),
         new_authority,
     };
-    let tx = signed_tx(&svm, &params.payer, &params.authority, ix);
+    let tx = signed_tx(&svm, &params.payer, &[&params.authority], [ix]);
     send_transaction_metered(&mut svm, tx, BenchLabel::TransferAuthority)
         .expect("transfer should succeed");
 
@@ -103,10 +100,9 @@ fn authority_must_sign_the_transaction() {
         "test sanity check failed: AUTHORITY_INDEX should point to the signing authority"
     );
     ix.accounts[AUTHORITY_INDEX].is_signer = false;
-    let tx = signed_tx(&svm, &params.payer, &params.payer, ix);
 
     assert_instruction_error(
-        svm.send_transaction(tx).map_err(|meta| meta.err),
+        send(&mut svm, &params.payer, &[], [ix]),
         InstructionError::MissingRequiredSignature,
     );
     assert_eq!(
@@ -125,9 +121,8 @@ fn cannot_transfer_when_state_pda_is_uninitialized() {
         authority: signer.pubkey(),
         new_authority: unique_pubkey(),
     };
-    let tx = signed_tx(&svm, &payer, &signer, ix);
     assert_instruction_error(
-        svm.send_transaction(tx).map_err(|meta| meta.err),
+        send(&mut svm, &payer, &[&signer], [ix]),
         InstructionError::InvalidAccountOwner,
     );
 }
@@ -145,10 +140,7 @@ fn transfer_against(
         state_pda,
         new_authority: unique_pubkey(),
     };
-    let tx = signed_tx(svm, &params.payer, &params.authority, ix);
-    svm.send_transaction(tx)
-        .map(|_| ())
-        .map_err(|meta| meta.err)
+    send(svm, &params.payer, &[&params.authority], [ix]).map(|_| ())
 }
 
 #[test]

@@ -9,6 +9,7 @@ use solana_program_error::ProgramError;
 
 pub mod add_delegate;
 pub mod initialize;
+pub mod remove_delegate;
 pub mod transfer_authority;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, num_enum::TryFromPrimitive)]
@@ -27,6 +28,9 @@ pub enum SolverAuthorityInstruction {
     /// Creates a delegate's PDA, recording its permissions. Only the authority
     /// may sign it.
     AddDelegate = 2,
+    /// Closes a delegate's PDA, sending its rent to a recipient. Only the
+    /// authority may sign it.
+    RemoveDelegate = 3,
 }
 
 impl SolverAuthorityInstruction {

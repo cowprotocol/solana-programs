@@ -31,7 +31,7 @@ use solana_sdk::{
     signature::{Keypair, Signer},
     transaction::{Transaction, TransactionError},
 };
-use test_svm::util::keys::unique_keypair;
+use test_svm::util::{keys::unique_keypair, transaction};
 
 pub const PROGRAM_SO: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -151,12 +151,7 @@ pub fn signed_tx(
 ) -> Transaction {
     let mut instructions = [ix.into()];
     active_token::retarget(&mut instructions);
-    Transaction::new_signed_with_payer(
-        &instructions,
-        Some(&fee_payer.pubkey()),
-        &[fee_payer, owner],
-        svm.latest_blockhash(),
-    )
+    transaction::signed_tx(svm, fee_payer, &[owner], instructions)
 }
 
 /// Put `ix` in a transaction that [`INITIALIZER`] pays for and signs, as `just
@@ -181,15 +176,8 @@ fn assemble_tx(
     instructions: &[Instruction],
 ) -> Transaction {
     let mut instructions = Vec::from(instructions);
-    let mut signers = vec![payer];
-    signers.extend_from_slice(additional_signers);
     active_token::retarget(&mut instructions);
-    Transaction::new_signed_with_payer(
-        &instructions,
-        Some(&payer.pubkey()),
-        &signers,
-        svm.latest_blockhash(),
-    )
+    transaction::signed_tx(svm, payer, additional_signers, instructions)
 }
 
 /// Assemble `instructions` into a transaction signed by `payer` and submit it,

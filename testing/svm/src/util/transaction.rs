@@ -1,11 +1,43 @@
-//! Assertions on transaction outcomes.
+//! Building and sending transactions, and assertions on their outcomes.
 
-use litesvm::LiteSVM;
+use litesvm::{types::TransactionMetadata, LiteSVM};
 use solana_sdk::{
-    instruction::InstructionError,
+    instruction::{Instruction, InstructionError},
     pubkey::Pubkey,
+    signature::{Keypair, Signer},
     transaction::{Transaction, TransactionError},
 };
+
+/// Assemble `instructions` into a transaction with `payer` as fee payer,
+/// signed by `payer` and `additional_signers`.
+pub fn signed_tx(
+    svm: &LiteSVM,
+    payer: &Keypair,
+    additional_signers: &[&Keypair],
+    instructions: impl IntoIterator<Item: Into<Instruction>>,
+) -> Transaction {
+    let instructions: Vec<Instruction> = instructions.into_iter().map(Into::into).collect();
+    let mut signers = vec![payer];
+    signers.extend_from_slice(additional_signers);
+    Transaction::new_signed_with_payer(
+        &instructions,
+        Some(&payer.pubkey()),
+        &signers,
+        svm.latest_blockhash(),
+    )
+}
+
+/// Send the transaction built by [`signed_tx`], surfacing only the
+/// transaction error on failure.
+pub fn send(
+    svm: &mut LiteSVM,
+    payer: &Keypair,
+    additional_signers: &[&Keypair],
+    instructions: impl IntoIterator<Item: Into<Instruction>>,
+) -> Result<TransactionMetadata, TransactionError> {
+    let tx = signed_tx(svm, payer, additional_signers, instructions);
+    svm.send_transaction(tx).map_err(|failed| failed.err)
+}
 
 /// Assert that the transaction failed with `expected` on its first
 /// instruction. Use [`assert_instruction_error_at`] when the failing

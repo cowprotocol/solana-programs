@@ -26,6 +26,7 @@ pub enum BenchLabel {
     Initialize,
     TransferAuthority,
     AddDelegate,
+    RemoveDelegate,
 }
 
 impl fmt::Display for BenchLabel {
@@ -34,6 +35,7 @@ impl fmt::Display for BenchLabel {
             Self::Initialize => "initialize",
             Self::TransferAuthority => "transfer_authority",
             Self::AddDelegate => "add_delegate",
+            Self::RemoveDelegate => "remove_delegate",
         })
     }
 }

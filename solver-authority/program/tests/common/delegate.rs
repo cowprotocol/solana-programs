@@ -9,7 +9,9 @@ use solana_sdk::{
     transaction::{Transaction, TransactionError},
 };
 
-use super::{signed_tx, InitializedParams};
+use test_svm::util::transaction::signed_tx;
+
+use super::InitializedParams;
 
 /// Delegate permissions granting only `can_add`.
 pub const ADD_ONLY: Permissions = Permissions {
@@ -32,7 +34,7 @@ pub fn add_delegate_tx(
         delegate: *delegate,
         permissions,
     };
-    signed_tx(svm, &params.payer, &params.authority, ix)
+    signed_tx(svm, &params.payer, &[&params.authority], [ix])
 }
 
 /// Send [`add_delegate_tx`].
