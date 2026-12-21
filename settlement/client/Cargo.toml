@@ -14,7 +14,9 @@ publish = true
 
 [dependencies]
 cow-settlement-interface = { path = "../interface", version = "0.5.4" }
+solana-instruction.workspace = true
 solana-program-error.workspace = true
+solana-pubkey.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true
