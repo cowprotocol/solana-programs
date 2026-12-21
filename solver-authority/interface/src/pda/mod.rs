@@ -3,6 +3,7 @@
 //! Every PDA shares the [`SOLVER_AUTHORITY_SEED`] prefix; each submodule
 //! defines the additional seeds and the derivation helper for one kind of PDA.
 
+pub mod delegate;
 pub mod state;
 
 /// The seed used as a base for all account storage.
@@ -15,6 +16,7 @@ pub const SOLVER_AUTHORITY_SEED: &[u8] = b"solver authority";
 #[repr(u8)]
 pub enum SolverAuthorityAccount {
     State = 128,
+    Delegate = 129,
 }
 
 impl SolverAuthorityAccount {
