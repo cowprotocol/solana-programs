@@ -7,6 +7,7 @@
 
 use solana_program_error::ProgramError;
 
+pub mod add_delegate;
 pub mod initialize;
 pub mod transfer_authority;
 
@@ -23,6 +24,9 @@ pub enum SolverAuthorityInstruction {
     /// Transfers the authority to another account in a single step. Only the
     /// current authority may sign the transfer.
     TransferAuthority = 1,
+    /// Creates a delegate's PDA, recording its permissions. Only the authority
+    /// may sign it.
+    AddDelegate = 2,
 }
 
 impl SolverAuthorityInstruction {

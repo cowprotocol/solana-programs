@@ -25,6 +25,7 @@ pub fn send_transaction_metered(
 pub enum BenchLabel {
     Initialize,
     TransferAuthority,
+    AddDelegate,
 }
 
 impl fmt::Display for BenchLabel {
@@ -32,6 +33,7 @@ impl fmt::Display for BenchLabel {
         f.write_str(match self {
             Self::Initialize => "initialize",
             Self::TransferAuthority => "transfer_authority",
+            Self::AddDelegate => "add_delegate",
         })
     }
 }
