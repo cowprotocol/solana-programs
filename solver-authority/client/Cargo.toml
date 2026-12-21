@@ -1,0 +1,19 @@
+[package]
+name = "cow-solver-authority-client"
+description = "Off-chain client helpers for building CoW Protocol Solana solver authority program instructions."
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+readme = "../README.md"
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/cow-solver-authority-client"
+keywords.workspace = true
+categories = ["cryptography::cryptocurrencies", "finance", "api-bindings"]
+publish = true
+
+[dependencies]
+cow-solver-authority-interface = { path = "../interface", version = "0.1.0" }
+
+[lints]
+workspace = true

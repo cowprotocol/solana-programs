@@ -1,8 +1,10 @@
 # Settlement program recipes, e.g., `just settlement::deploy`.
 mod settlement
+# Solver authority program recipes, e.g., `just solver-authority::build`.
+mod solver-authority
 
 # The program modules above, for recipes that run in every program.
-programs := "settlement"
+programs := "settlement solver-authority"
 # The subset of `programs` that ship a generated JS client, for the `*-js-client` recipes.
 js_client_programs := "settlement"
 
