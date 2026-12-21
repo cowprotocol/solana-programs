@@ -41,6 +41,7 @@ spl-token-2022-interface.workspace = true
 hex-literal.workspace = true
 pastey.workspace = true
 proptest.workspace = true
+test-fixtures.workspace = true
 
 [features]
 # Optional extra type derivation to support the `cow` CLI.

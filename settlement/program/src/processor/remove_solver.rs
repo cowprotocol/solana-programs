@@ -100,12 +100,12 @@ mod tests {
         use cow_settlement_interface::data::state::fixtures::{
             arb_init_params, state_account_bytes,
         };
-        use cow_settlement_interface::fixtures::pubkey_from_seed;
         use cow_settlement_interface::instruction::fixtures::{
             fake_account, fake_account_owned_by, fake_signer,
         };
         use cow_settlement_interface::instruction::remove_solver::RemoveSolver;
         use cow_settlement_interface::{Instruction, Pubkey};
+        use test_fixtures::key::pubkey_from_seed;
 
         proptest! {
             #[test]

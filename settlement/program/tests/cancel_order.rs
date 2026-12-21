@@ -24,7 +24,7 @@ use crate::common::{
     order::{read_order, sample_intent},
     send_with_signers, setup_init, InitializedParams,
 };
-use test_utils::util::{
+use test_svm::util::{
     self,
     instruction::strip_signer,
     keys::{unique_keypair, unique_pubkey},

@@ -8,7 +8,7 @@ use solana_sdk::{
     transaction::{Transaction, TransactionError},
 };
 use solana_system_interface::instruction as system_instruction;
-use test_utils::util::cpi_caller;
+use test_svm::util::cpi_caller;
 
 mod common;
 

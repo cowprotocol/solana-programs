@@ -50,7 +50,7 @@ use solana_sdk::{
     signature::{Keypair, Signer},
     transaction::{Transaction, TransactionError},
 };
-use test_utils::util::{
+use test_svm::util::{
     self, clock::set_unix_timestamp, instruction::replace_first_matching_account,
     keys::unique_pubkey, transaction::assert_instruction_error_at,
 };

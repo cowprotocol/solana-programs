@@ -22,7 +22,7 @@ use crate::common::{
     state::solvers,
     InitializedParams,
 };
-use test_utils::util::{
+use test_svm::util::{
     self, account::lamports, keys::unique_keypair, transaction::assert_instruction_error,
 };
 

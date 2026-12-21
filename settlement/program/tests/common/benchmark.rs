@@ -3,9 +3,9 @@
 use litesvm::{types::TransactionResult, LiteSVM};
 use solana_sdk::transaction::VersionedTransaction;
 use std::fmt;
-use test_utils::benchmark::Program;
+use test_svm::benchmark::Program;
 
-/// [`test_utils::benchmark::send_transaction_metered`], recording into the
+/// [`test_svm::benchmark::send_transaction_metered`], recording into the
 /// settlement report.
 #[allow(
     clippy::result_large_err,
@@ -17,7 +17,7 @@ pub fn send_transaction_metered(
     tx: impl Into<VersionedTransaction>,
     label: BenchLabel,
 ) -> TransactionResult {
-    test_utils::benchmark::send_transaction_metered(svm, tx, label, Program::Settlement)
+    test_svm::benchmark::send_transaction_metered(svm, tx, label, Program::Settlement)
 }
 
 /// The kind of transaction a metered test measures. Naming a measurement with a

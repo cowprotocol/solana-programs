@@ -617,9 +617,9 @@ mod tests {
         use std::sync::LazyLock;
 
         use super::*;
-        use crate::fixtures::pubkey_from_seed;
         use crate::instruction::fixtures::fake_account_with_data;
         use crate::pda::order::find_order_pda;
+        use test_fixtures::key::pubkey_from_seed;
 
         static PROGRAM_ID: LazyLock<Pubkey> =
             LazyLock::new(|| pubkey_from_seed("tests::load_from_pda's arbitrary program id"));

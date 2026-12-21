@@ -913,6 +913,7 @@ dependencies = [
  "cow-settlement-interface 0.5.4",
  "proptest",
  "solana-program-error",
+ "test-fixtures",
 ]
 
 [[package]]
@@ -948,6 +949,7 @@ dependencies = [
  "solana-sha256-hasher",
  "solana-system-interface 3.2.0",
  "spl-token-2022-interface 3.1.1",
+ "test-fixtures",
 ]
 
 [[package]]
@@ -979,11 +981,19 @@ name = "cow-solver-authority-client"
 version = "0.1.0"
 dependencies = [
  "cow-solver-authority-interface",
+ "solana-program-error",
+ "test-fixtures",
 ]
 
 [[package]]
 name = "cow-solver-authority-interface"
 version = "0.1.0"
+dependencies = [
+ "arrayref",
+ "solana-program-error",
+ "solana-pubkey 4.2.1",
+ "test-fixtures",
+]
 
 [[package]]
 name = "cow-test-cli"
@@ -3419,7 +3429,8 @@ dependencies = [
  "solana-system-interface 3.2.0",
  "spl-associated-token-account-interface",
  "spl-token-2022-interface 3.1.1",
- "test-utils",
+ "test-fixtures",
+ "test-svm",
 ]
 
 [[package]]
@@ -5607,7 +5618,7 @@ dependencies = [
  "litesvm",
  "pinocchio",
  "solana-sdk",
- "test-utils",
+ "test-svm",
 ]
 
 [[package]]
@@ -6046,7 +6057,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "test-utils"
+name = "test-fixtures"
+version = "0.0.0"
+dependencies = [
+ "solana-pubkey 4.2.1",
+ "solana-sha256-hasher",
+]
+
+[[package]]
+name = "test-svm"
 version = "0.0.0"
 dependencies = [
  "bincode",

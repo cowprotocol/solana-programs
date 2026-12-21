@@ -25,8 +25,8 @@ pub fn find_state_pda(program_id: &Pubkey) -> (Pubkey, u8) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixtures::pubkey_from_seed;
     use crate::pda::tests::{assert_canonical_bump, assert_distinct_versions_yield_distinct_pdas};
+    use test_fixtures::key::pubkey_from_seed;
 
     #[test]
     fn find_state_pda_uses_canonical_seeds() {

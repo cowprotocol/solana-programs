@@ -23,7 +23,7 @@ use crate::common::{
     settlement::{build_staged_settlement, stage_order, StagedOrder},
     signed_tx, token,
 };
-use test_utils::util::{
+use test_svm::util::{
     account::lamports,
     clock::set_unix_timestamp,
     keys::{unique_keypair, unique_pubkey},

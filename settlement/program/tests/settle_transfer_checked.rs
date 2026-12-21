@@ -20,7 +20,7 @@ use solana_sdk::{
 };
 use spl_token_2022_interface::error::TokenError as Token2022Error;
 use std::slice;
-use test_utils::util::{
+use test_svm::util::{
     instruction::replace_first_matching_account,
     keys::unique_pubkey,
     transaction::{assert_instruction_error, assert_instruction_error_at},

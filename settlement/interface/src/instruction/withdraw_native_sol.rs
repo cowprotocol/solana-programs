@@ -125,11 +125,11 @@ pub mod fixtures {
 mod tests {
     use super::fixtures::{withdraw_native_sol_data, NUM_ACCOUNTS};
     use super::*;
-    use crate::fixtures::pubkey_from_seed;
     use crate::instruction::fixtures::{fake_account, fake_sequential_accounts};
     use crate::instruction::tests::{
         assert_readonly_nonsigner, assert_readonly_signer, assert_writable_nonsigner,
     };
+    use test_fixtures::key::pubkey_from_seed;
 
     fn sample() -> WithdrawNativeSol {
         WithdrawNativeSol {

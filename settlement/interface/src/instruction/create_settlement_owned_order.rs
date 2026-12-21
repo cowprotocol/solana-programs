@@ -133,13 +133,13 @@ mod tests {
     use super::*;
     use crate::data::intent::fixtures::sample_intent;
     use crate::data::intent::OrderIntent;
-    use crate::fixtures::pubkey_from_seed;
     use crate::instruction::fixtures::{fake_account, fake_sequential_accounts};
     use crate::instruction::tests::{
         assert_readonly_nonsigner, assert_readonly_signer, assert_writable_nonsigner,
         assert_writable_signer,
     };
     use solana_account_view::AccountView;
+    use test_fixtures::key::pubkey_from_seed;
 
     /// A well-formed sample settlement-owned order intent for these tests. The owner
     /// and flags aren't checked at this layer (only the handler does), so any

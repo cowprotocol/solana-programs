@@ -31,7 +31,7 @@ impl TryFrom<&[u8]> for DecodedStateAccount {
 mod tests {
     use super::*;
     use cow_settlement_interface::data::state::{StateInitArgs, WIDTH_HEADER};
-    use cow_settlement_interface::fixtures::pubkey_from_seed;
+    use test_fixtures::key::pubkey_from_seed;
 
     fn state_bytes(init_args: &StateInitArgs) -> [u8; WIDTH_HEADER] {
         let mut bytes = [0u8; WIDTH_HEADER];

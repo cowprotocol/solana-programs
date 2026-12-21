@@ -28,7 +28,7 @@ use crate::common::{
     benchmark::{send_transaction_metered, BenchLabel},
     token_2022::{Extensions, FEE_BASIS_POINTS},
 };
-use test_utils::util::{
+use test_svm::util::{
     self,
     keys::{unique_keypair, unique_pubkey},
     lookup_table,

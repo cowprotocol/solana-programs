@@ -12,7 +12,7 @@ use crate::common::{
     settlement::{build_matching_settlement, BEGIN_INDEX},
     setup_init,
 };
-use test_utils::util::{keys::unique_keypair, transaction::assert_instruction_error_at};
+use test_svm::util::{keys::unique_keypair, transaction::assert_instruction_error_at};
 
 mod common;
 

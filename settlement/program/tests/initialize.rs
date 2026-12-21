@@ -28,7 +28,7 @@ use crate::common::{
     },
     PROGRAM_SO,
 };
-use test_utils::util::{
+use test_svm::util::{
     account::lamports, keys::unique_pubkey, transaction::assert_instruction_error,
 };
 
