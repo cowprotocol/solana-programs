@@ -1,0 +1,56 @@
+[package]
+name = "settlement"
+version = "0.5.4"
+edition.workspace = true
+license = "LGPL-3.0-or-later"
+readme = "../README.md"
+repository.workspace = true
+homepage.workspace = true
+keywords = ["solana", "cow-protocol", "defi", "trading", "settlement"]
+publish = false
+
+[lib]
+# Required for `solana-verify` to identify. See:
+# https://solana.com/docs/programs/verified-builds#prepare-project
+name = "cow_settlement"
+# Required for `cargo build-sbf` to emit a Solana shared object (.so). See:
+# https://solana.com/docs/programs/rust/program-structure
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+pinocchio = { workspace = true, features = ["cpi", "account-resize"] }
+pinocchio-system.workspace = true
+pinocchio-token.workspace = true
+pinocchio-token-2022.workspace = true
+cow-settlement-interface = { path = "../interface" }
+const-crypto.workspace = true
+solana-address.workspace = true
+solana-instruction = { workspace = true, features = ["syscalls"] }
+solana-hash.workspace = true
+solana-program-error.workspace = true
+solana-pubkey.workspace = true
+
+[dev-dependencies]
+arrayref.workspace = true
+litesvm.workspace = true
+litesvm-token.workspace = true
+pastey.workspace = true
+proptest.workspace = true
+cow-settlement-client = { path = "../client", features = ["test-fixtures"] }
+cow-settlement-interface = { path = "../interface", features = ["test-fixtures"] }
+solana-compute-budget.workspace = true
+solana-instructions-sysvar.workspace = true
+solana-program-pack.workspace = true
+solana-sdk.workspace = true
+solana-system-interface.workspace = true
+spl-associated-token-account-interface.workspace = true
+spl-token-2022-interface.workspace = true
+test-fixtures.workspace = true
+test-svm.workspace = true
+
+[features]
+# Target the barn (staging) build instead of the prod one.
+barn = []
+
+[lints]
+workspace = true

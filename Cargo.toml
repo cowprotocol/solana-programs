@@ -1,21 +1,20 @@
 [workspace]
 resolver = "2"
-members = ["test-cli", "client", "interface", "programs/settlement", "programs/test/cpi-caller"]
+members = ["test-cli", "settlement/client", "settlement/idl", "settlement/interface", "settlement/program", "solver-authority/client", "solver-authority/interface", "solver-authority/program", "testing/cpi-caller", "testing/fixtures", "testing/svm"]
 
 [workspace.package]
-version = "0.5.4"
 # Solana recommends edition 2021: https://solana.com/docs/programs/rust
 edition = "2021"
 
 # Most crates in this repository use MIT or Apache-2.0 dual license.
 license = "MIT OR Apache-2.0"
 
-# Inherited `readme` paths are resolved relative to the workspace root, so every
-# published crate points at the repository-level README.
+# Inherited `readme` paths are resolved relative to the workspace root, so crates
+# without a README of their own point at the repository-level README.
 readme = "README.md"
 repository = "https://github.com/cowprotocol/solana-programs"
 homepage = "https://cow.fi"
-keywords = ["solana", "cow-protocol", "defi", "trading", "settlement"]
+keywords = ["solana", "cow-protocol", "defi", "trading"]
 
 [workspace.dependencies]
 anyhow = "1"
@@ -42,8 +41,10 @@ pinocchio-token = "0.7"
 pinocchio-token-2022 = "0.4"
 proptest = "1"
 serde_json = { version = "1", features = ["preserve_order"] }
-cow-settlement-client = { path = "client", version = "0.5.4" }
-cow-settlement-interface = { path = "interface", version = "0.5.4" }
+# The published release matching the deployed settlement program, not the local
+# crates: tools built on it keep working against the live program while the
+# code in `settlement/` moves ahead of it.
+cow-settlement-client = "=0.5.4"
 solana-account-info = "3"
 solana-account-view = "2"
 # Held below 2.7 on purpose. solana-address 2.7 switched to wincode 0.6, but the
@@ -70,6 +71,8 @@ spl-token = "9"
 spl-token-2022-interface = "3"
 spl-token-interface = "3"
 syn = { version = "2", features = ["full"] }
+test-fixtures = { path = "testing/fixtures" }
+test-svm = { path = "testing/svm" }
 thiserror = "2"
 
 [workspace.metadata.cli]
@@ -78,7 +81,7 @@ solana = "4.0.3"
 
 [workspace.lints.clippy]
 # Promote arithmetic side effect lint to hard error.
-# The settlement program (and related crates) need to do safe integer
+# The on-chain programs (and related crates) need to do safe integer
 # manipulation. This lint makes sure that we're aware of overflow-underflow
 # issues in arithmetic operations.
 # https://rust-lang.github.io/rust-clippy/master/index.html#arithmetic_side_effects
@@ -91,10 +94,10 @@ arithmetic_side_effects = "deny"
 # via `check-cfg` matches the pattern used by official SPL programs (e.g.
 # https://github.com/solana-program/address-lookup-table program/Cargo.toml).
 #
-# Only the `programs/settlement` crate actually uses this. This workaround sits
-# at the workspace level only because Cargo doesn't currently allow combining
+# Only the on-chain program crates actually use this. This workaround sits at
+# the workspace level only because Cargo doesn't currently allow combining
 # `[lints] workspace = true` with crate-local `[lints.rust.*]`. Once that
-# changes, this can be moved to `programs/settlement/Cargo.toml`.
+# changes, this can be moved to the program crates' `Cargo.toml`.
 # https://github.com/rust-lang/cargo/issues/13157
 [workspace.lints.rust.unexpected_cfgs]
 level = "warn"
