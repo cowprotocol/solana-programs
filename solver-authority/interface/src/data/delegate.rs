@@ -215,6 +215,18 @@ pub mod fixtures {
         bytes
     }
 
+    /// Delegate permissions granting only `can_add`.
+    pub const ADD_ONLY: Permissions = Permissions {
+        can_add: true,
+        can_remove: false,
+    };
+
+    /// Delegate permissions granting only `can_remove`.
+    pub const REMOVE_ONLY: Permissions = Permissions {
+        can_add: false,
+        can_remove: true,
+    };
+
     /// Any valid [`Permissions`]: at least one is granted.
     pub fn arb_permissions() -> impl Strategy<Value = Permissions> {
         (any::<bool>(), any::<bool>())
@@ -239,13 +251,9 @@ pub mod fixtures {
 
 #[cfg(test)]
 mod tests {
+    use super::fixtures::ADD_ONLY;
     use super::*;
     use test_fixtures::key::pubkey_from_seed;
-
-    const ADD_ONLY: Permissions = Permissions {
-        can_add: true,
-        can_remove: false,
-    };
 
     /// A valid delegate account, for tests where its content doesn't matter.
     fn sample_delegate_bytes() -> [u8; WIDTH_DELEGATE] {

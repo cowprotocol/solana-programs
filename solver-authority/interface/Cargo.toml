@@ -14,9 +14,12 @@ publish = true
 
 [dependencies]
 arrayref.workspace = true
+# `AddSolver` shares the settlement program's wire format and parser.
+cow-settlement-interface.workspace = true
 num_enum.workspace = true
 proptest = { workspace = true, optional = true }
 solana-instruction.workspace = true
+solana-instruction-error.workspace = true
 solana-program-error.workspace = true
 solana-pubkey = { workspace = true, features = ["curve25519"] }
 solana-system-interface.workspace = true

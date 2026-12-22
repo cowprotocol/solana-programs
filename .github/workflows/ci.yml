@@ -64,16 +64,24 @@ jobs:
       # - `program`: the program's directory and `just` module.
       # - `package`: the cargo package name of the program crate.
       # - `address-override`: the build-time variable that overrides the
-      #   program's deployment address.
+      #   address the program is built for (its own deployment address, or
+      #   that of a program it calls).
+      # - `test-filter`: the unit tests that check the built-in address.
       matrix:
         include:
           - program: settlement
             package: settlement
             address-override: SETTLEMENT_PROGRAM_ID
+            test-filter: pda::tests
+          - program: solver-authority
+            package: solver-authority
+            address-override: SETTLEMENT_PROGRAM_ID
+            test-filter: settlement::tests
     runs-on: ubuntu-latest
     env:
       PACKAGE: ${{ matrix.package }}
       ADDRESS_OVERRIDE: ${{ matrix.address-override }}
+      TEST_FILTER: ${{ matrix.test-filter }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -84,15 +92,15 @@ jobs:
       - name: Barn target compiles
         run: |
           cargo check -p "$PACKAGE" --features barn
-          cargo test -p "$PACKAGE" --lib --features barn pda::tests
+          cargo test -p "$PACKAGE" --lib --features barn "$TEST_FILTER"
 
       - name: A custom ${{ matrix.address-override }} overrides the address, even for barn
         run: |
           address=13371337133713371337133713371337133713371337
           env "$ADDRESS_OVERRIDE=$address" cargo check -p "$PACKAGE"
-          env "$ADDRESS_OVERRIDE=$address" cargo test -p "$PACKAGE" --lib pda::tests
+          env "$ADDRESS_OVERRIDE=$address" cargo test -p "$PACKAGE" --lib "$TEST_FILTER"
           env "$ADDRESS_OVERRIDE=$address" cargo check -p "$PACKAGE" --features barn
-          env "$ADDRESS_OVERRIDE=$address" cargo test -p "$PACKAGE" --lib --features barn pda::tests
+          env "$ADDRESS_OVERRIDE=$address" cargo test -p "$PACKAGE" --lib --features barn "$TEST_FILTER"
 
   bench:
     needs: test

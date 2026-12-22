@@ -13,12 +13,6 @@ use test_svm::util::transaction::signed_tx;
 
 use super::InitializedParams;
 
-/// Delegate permissions granting only `can_add`.
-pub const ADD_ONLY: Permissions = Permissions {
-    can_add: true,
-    can_remove: false,
-};
-
 /// A transaction in which the authority adds `delegate` with `permissions`,
 /// with the test payer funding it.
 pub fn add_delegate_tx(

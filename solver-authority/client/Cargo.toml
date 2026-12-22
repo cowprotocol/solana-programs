@@ -13,6 +13,7 @@ categories = ["cryptography::cryptocurrencies", "finance", "api-bindings"]
 publish = true
 
 [dependencies]
+cow-settlement-interface.workspace = true
 cow-solver-authority-interface = { path = "../interface", version = "0.1.0" }
 solana-instruction.workspace = true
 solana-program-error.workspace = true

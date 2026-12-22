@@ -8,6 +8,7 @@
 use solana_program_error::ProgramError;
 
 pub mod add_delegate;
+pub mod add_solver;
 pub mod initialize;
 pub mod remove_delegate;
 pub mod transfer_authority;
@@ -31,10 +32,17 @@ pub enum SolverAuthorityInstruction {
     /// Closes a delegate's PDA, sending its rent to a recipient. Only the
     /// authority may sign it.
     RemoveDelegate = 3,
+    /// Adds a solver to the settlement program through its own `AddSolver`,
+    /// signed by the state PDA. Only a delegate allowed to add solvers may
+    /// sign it.
+    ///
+    /// The discriminator is the settlement program's `AddSolver` one, so that
+    /// both instructions share the same wire format.
+    AddSolver = 8,
 }
 
 impl SolverAuthorityInstruction {
-    pub fn discriminator(self) -> u8 {
+    pub const fn discriminator(self) -> u8 {
         self as u8
     }
 

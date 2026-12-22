@@ -18,17 +18,23 @@ name = "cow_solver_authority"
 crate-type = ["cdylib", "lib"]
 
 [dependencies]
+cow-settlement-interface.workspace = true
 pinocchio = { workspace = true, features = ["cpi"] }
 pinocchio-system.workspace = true
 cow-solver-authority-interface = { path = "../interface" }
 
 [dev-dependencies]
 litesvm.workspace = true
+cow-settlement-client.workspace = true
 cow-solver-authority-client = { path = "../client" }
 cow-solver-authority-interface = { path = "../interface", features = ["test-fixtures"] }
 solana-sdk.workspace = true
 test-fixtures.workspace = true
 test-svm.workspace = true
+
+[features]
+# Target the barn (staging) settlement program instead of the prod one.
+barn = []
 
 [lints]
 workspace = true

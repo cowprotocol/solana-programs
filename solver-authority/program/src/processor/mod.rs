@@ -1,12 +1,14 @@
 //! Instruction dispatch for the solver authority program.
 
 mod add_delegate;
+mod add_solver;
 mod initialize;
 mod remove_delegate;
 mod transfer_authority;
 mod utils;
 
 use add_delegate::process_add_delegate;
+use add_solver::process_add_solver;
 use initialize::process_initialize;
 use remove_delegate::process_remove_delegate;
 use transfer_authority::process_transfer_authority;
@@ -32,6 +34,9 @@ pub fn process_instruction(
         }
         SolverAuthorityInstruction::RemoveDelegate => {
             process_remove_delegate(program_id, accounts, instruction_data)
+        }
+        SolverAuthorityInstruction::AddSolver => {
+            process_add_solver(program_id, accounts, instruction_data)
         }
     }
 }

@@ -1,6 +1,6 @@
 use cow_solver_authority_client::cow_solver_authority_interface::{
     data::{
-        delegate::Permissions,
+        delegate::{fixtures::ADD_ONLY, Permissions},
         state::{fixtures::state_account_bytes, StateInitArgs},
     },
     instruction::add_delegate::AddDelegate as AddDelegateRaw,
@@ -25,7 +25,7 @@ use test_svm::util::{
 
 use crate::common::{
     benchmark::{send_transaction_metered, BenchLabel},
-    delegate::{add_delegate, add_delegate_tx, ADD_ONLY},
+    delegate::{add_delegate, add_delegate_tx},
     setup_init, InitializedParams,
 };
 
