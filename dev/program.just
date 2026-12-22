@@ -5,6 +5,10 @@
 #   `<library_name>.so`).
 # - `manifest`: the program crate's `Cargo.toml`, relative to the repository
 #   root.
+# - `interface`: the interface crate's directory, relative to the repository
+#   root.
+# - `release_envs`: the space-separated deployments (prod/barn) a release ships
+#   a verified build for.
 #
 # Recipes run from the program's directory, so the scripts below move to the
 # repository root, where the workspace and its `target/` live.
@@ -37,6 +41,41 @@ build-verified env: (require-env env) install-solana-verify
     cd "{{justfile_directory()}}"
     feature_arg=$({{just_executable()}} feature-args {{env}})
     {{solana_verify}} build --library-name {{library_name}} -- ${feature_arg:+"$feature_arg"}
+
+# Write the verified build for each of `release_envs` into the interface crate, when cutting a release.
+release-binaries: install-solana-verify
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd "{{justfile_directory()}}"
+    mkdir -p "{{interface}}/program-binary"
+    for env in {{release_envs}}; do
+        {{just_executable()}} --justfile "{{justfile()}}" require-env "$env"
+        feature_arg=$({{just_executable()}} feature-args "$env")
+        {{solana_verify}} build --library-name {{library_name}} -- ${feature_arg:+"$feature_arg"}
+        cp "target/deploy/{{library_name}}.so" "{{interface}}/program-binary/{{library_name}}-$env.so"
+    done
+
+# Fail unless the interface crate's binaries are the verified builds of the program checked out at `source` (default: this checkout).
+check-release-binaries source=justfile_directory(): install-solana-verify
+    #!/usr/bin/env bash
+    set -euo pipefail
+    root="{{justfile_directory()}}"
+    # A relative `source` is relative to where `just` was invoked.
+    source_dir="{{join(invocation_directory(), source)}}"
+    cd "$source_dir"
+    for env in {{release_envs}}; do
+        {{just_executable()}} --justfile "{{justfile()}}" require-env "$env"
+        feature_arg=$({{just_executable()}} --justfile "{{justfile()}}" feature-args "$env")
+        {{solana_verify}} build --library-name {{library_name}} -- ${feature_arg:+"$feature_arg"}
+        committed="$root/{{interface}}/program-binary/{{library_name}}-$env.so"
+        built_hash=$({{solana_verify}} get-executable-hash "target/deploy/{{library_name}}.so" | tail -n1)
+        committed_hash=$({{solana_verify}} get-executable-hash "$committed" | tail -n1)
+        if [ "$built_hash" != "$committed_hash" ]; then
+            echo "$committed ($committed_hash) isn't the verified $env build of $source_dir ($built_hash): run \`just {{module_path()}}::release-binaries\` there" >&2
+            exit 1
+        fi
+        echo "$env: $committed_hash"
+    done
 
 # Register the on-chain verification for an already-deployed program.
 verify env programid keypair commit_hash="": (require-env env) install-solana-verify

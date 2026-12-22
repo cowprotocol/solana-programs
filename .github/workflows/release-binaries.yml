@@ -1,0 +1,57 @@
+name: Release binaries
+
+# Checks that a program's interface crate ships the verified builds of a
+# release of the program.
+on:
+  # A program's release tag is `<program>-v<version>`. Some other releases match
+  # the same pattern, but in this case there will be nothing to check.
+  push:
+    tags:
+      - "*-v*"
+  # Checks the binaries committed on the selected branch against any release.
+  workflow_dispatch:
+    inputs:
+      program:
+        description: The program whose interface binaries to check, e.g., `settlement`.
+        type: string
+        required: true
+      release-ref:
+        description: The release (tag or commit) the binaries must be built from.
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      # Unify the `push` and `workflow_dispatch` flows by defining the variables
+      # needed for workflow execution.
+      - name: Resolve the inputs
+        env:
+          INPUT_PROGRAM: ${{ inputs.program }}
+          INPUT_RELEASE_REF: ${{ inputs.release-ref }}
+        run: |
+          echo "PROGRAM=${INPUT_PROGRAM:-${GITHUB_REF_NAME%-v*}}" >> "$GITHUB_ENV"
+          echo "RELEASE_REF=${INPUT_RELEASE_REF:-$GITHUB_SHA}" >> "$GITHUB_ENV"
+
+      # The tooling and the committed binaries.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # The release the binaries must be built from.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ env.RELEASE_REF }}
+          path: release
+          persist-credentials: false
+
+      - uses: ./.github/actions/cache-solana-verify
+
+      - uses: ./.github/actions/setup-just
+
+      - name: Interface binaries are the release's verified builds
+        run: just check-release-binaries "$PROGRAM" "$GITHUB_WORKSPACE/release"

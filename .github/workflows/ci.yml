@@ -19,6 +19,12 @@ jobs:
       - name: Build
         run: just build
 
+      # The binaries are only rebuilt when cutting a release, so this only
+      # checks they're there. The release-binaries workflow checks they're the
+      # release's.
+      - name: The settlement interface ships its program binaries
+        run: cargo check -p cow-settlement-interface --features program-binary
+
   test:
     runs-on: ubuntu-latest
     steps:
@@ -240,12 +246,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          # cache the binary and helper files used by cargo to detect if installation is needed
-          path: |
-            ./.cargo-root/
-          key: solana-verify-bin-${{ hashFiles('.solana-verify-version.txt') }}-${{ runner.os }}
+      - uses: ./.github/actions/cache-solana-verify
 
       - uses: ./.github/actions/setup-just
 

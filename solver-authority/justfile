@@ -2,5 +2,9 @@
 library_name := "cow_solver_authority"
 # The program crate's manifest, relative to the repository root.
 manifest := "solver-authority/program/Cargo.toml"
+# The interface crate's directory, relative to the repository root.
+interface := "solver-authority/interface"
+# The deployments a release ships a verified build for.
+release_envs := "prod"
 
 import '../dev/program.just'

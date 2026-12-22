@@ -50,6 +50,8 @@ cli = ["dep:clap"]
 # other crates can build and fuzz against sample intents and order accounts.
 # Enabled here by `cfg(test)` for this crate's own tests.
 test-fixtures = ["dep:proptest"]
+# Exposes the compiled program of this release under `program_binary`.
+program-binary = []
 
 [lints]
 workspace = true
