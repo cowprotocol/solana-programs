@@ -4,6 +4,7 @@ mod add_delegate;
 mod add_solver;
 mod initialize;
 mod remove_delegate;
+mod remove_solver;
 mod transfer_authority;
 mod utils;
 
@@ -11,6 +12,7 @@ use add_delegate::process_add_delegate;
 use add_solver::process_add_solver;
 use initialize::process_initialize;
 use remove_delegate::process_remove_delegate;
+use remove_solver::process_remove_solver;
 use transfer_authority::process_transfer_authority;
 
 use cow_solver_authority_interface::{recover_discriminator, SolverAuthorityInstruction};
@@ -37,6 +39,9 @@ pub fn process_instruction(
         }
         SolverAuthorityInstruction::AddSolver => {
             process_add_solver(program_id, accounts, instruction_data)
+        }
+        SolverAuthorityInstruction::RemoveSolver => {
+            process_remove_solver(program_id, accounts, instruction_data)
         }
     }
 }

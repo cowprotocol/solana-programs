@@ -28,6 +28,7 @@ pub enum BenchLabel {
     AddDelegate,
     RemoveDelegate,
     AddSolver,
+    RemoveSolver,
 }
 
 impl fmt::Display for BenchLabel {
@@ -38,6 +39,7 @@ impl fmt::Display for BenchLabel {
             Self::AddDelegate => "add_delegate",
             Self::RemoveDelegate => "remove_delegate",
             Self::AddSolver => "add_solver",
+            Self::RemoveSolver => "remove_solver",
         })
     }
 }

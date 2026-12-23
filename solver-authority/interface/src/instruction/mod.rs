@@ -11,6 +11,7 @@ pub mod add_delegate;
 pub mod add_solver;
 pub mod initialize;
 pub mod remove_delegate;
+pub mod remove_solver;
 pub mod transfer_authority;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, num_enum::TryFromPrimitive)]
@@ -37,6 +38,13 @@ pub enum SolverAuthorityInstruction {
     /// The discriminator is the settlement program's `AddSolver` one, so that
     /// both instructions share the same wire format.
     AddSolver = 8,
+    /// Removes a solver from the settlement program through its own
+    /// `RemoveSolver`, signed by the state PDA. Only a delegate allowed to
+    /// remove solvers may sign it.
+    ///
+    /// The discriminator is the settlement program's `RemoveSolver` one, so
+    /// that both instructions share the same wire format.
+    RemoveSolver = 9,
     /// Creates a delegate's PDA, recording its permissions. Only the authority
     /// may sign it.
     ///
