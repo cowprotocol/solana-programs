@@ -8,8 +8,8 @@
 
 use anyhow::Context as _;
 use borsh::BorshDeserialize;
-use cow_settlement_client::cow_settlement_interface::Pubkey;
 use solana_instruction::Instruction;
+use solana_pubkey::Pubkey;
 use solana_rpc_client::rpc_client::RpcClient;
 use solana_sdk::message::Message;
 

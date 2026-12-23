@@ -37,7 +37,7 @@ pub fn validate_is_state_pda(prospective_state_address: &[u8; 32]) -> Result<(),
 mod tests {
     use super::*;
     use cow_settlement_interface::pda::state::find_state_pda;
-    use cow_settlement_interface::Pubkey;
+    use solana_pubkey::Pubkey;
     use test_fixtures::key::pubkey_from_seed;
 
     #[test]

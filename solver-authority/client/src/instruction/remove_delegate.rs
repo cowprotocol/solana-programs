@@ -21,6 +21,7 @@ impl From<RemoveDelegate> for Instruction {
             rent_recipient: builder.rent_recipient,
             state_pda: find_state_pda(&builder.program_id).0,
             delegate_pda: find_delegate_pda(&builder.program_id, &builder.delegate).0,
+            delegate: builder.delegate,
         }
         .into()
     }

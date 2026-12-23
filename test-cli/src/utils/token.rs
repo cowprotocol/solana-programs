@@ -5,10 +5,10 @@
 //! Entry point: [`resolve`].
 
 use anyhow::Context as _;
-use cow_settlement_client::cow_settlement_interface::Pubkey;
 use cow_settlement_client::instruction::TokenProgram;
 use solana_instruction::Instruction;
 use solana_pubkey::pubkey;
+use solana_pubkey::Pubkey;
 use solana_rpc_client::rpc_client::RpcClient;
 use solana_sdk::account::{Account, ReadableAccount};
 use solana_sdk::program_error::ProgramError;

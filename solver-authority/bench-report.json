@@ -2,19 +2,19 @@
   "accounts": {
     "add_delegate/adds_a_delegate": 7,
     "initialize/happy_path_initializes_state_pda_with_expected_data": 4,
-    "remove_delegate/removes_a_delegate": 6,
+    "remove_delegate/removes_a_delegate": 7,
     "transfer_authority/transfers_the_authority": 5
   },
   "compute_units": {
-    "add_delegate/adds_a_delegate": 3089,
-    "initialize/happy_path_initializes_state_pda_with_expected_data": 4514,
-    "remove_delegate/removes_a_delegate": 218,
-    "transfer_authority/transfers_the_authority": 145
+    "add_delegate/adds_a_delegate": 3100,
+    "initialize/happy_path_initializes_state_pda_with_expected_data": 4525,
+    "remove_delegate/removes_a_delegate": 251,
+    "transfer_authority/transfers_the_authority": 155
   },
   "transaction_bytes": {
     "add_delegate/adds_a_delegate": 402,
     "initialize/happy_path_initializes_state_pda_with_expected_data": 269,
-    "remove_delegate/removes_a_delegate": 366,
+    "remove_delegate/removes_a_delegate": 399,
     "transfer_authority/transfers_the_authority": 333
   }
 }

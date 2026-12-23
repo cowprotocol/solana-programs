@@ -106,8 +106,9 @@ mod tests {
             transfer_authority::TransferAuthority,
         },
         token_program::TokenProgram,
-        Instruction, Role,
+        Role,
     };
+    use solana_instruction::Instruction;
     use test_fixtures::account_view::fake_account_from_array;
     use test_fixtures::key::pubkey_from_seed;
 

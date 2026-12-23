@@ -4,11 +4,12 @@ use anyhow::Context as _;
 use clap::Args as ClapArgs;
 use cow_settlement_client::{
     cow_settlement_interface::{
-        instruction::reclaim_buffer::ReclaimBuffer, pda::buffer::find_buffer_pda, Pubkey,
+        instruction::reclaim_buffer::ReclaimBuffer, pda::buffer::find_buffer_pda,
     },
     instruction::TokenProgram,
 };
 use solana_instruction::Instruction;
+use solana_pubkey::Pubkey;
 use solana_sdk::account::Account;
 
 use crate::cmd::{Context, Submission};

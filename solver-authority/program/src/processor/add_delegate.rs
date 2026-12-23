@@ -1,7 +1,7 @@
 //! `AddDelegate` instruction handler.
 
 use cow_solver_authority_interface::{
-    data::delegate::{DelegateAccount, Delegation, WIDTH_DELEGATE},
+    data::delegate::{DelegateAccount, WIDTH_DELEGATE},
     instruction::{add_delegate::AddDelegateInput, InstructionInputParsing},
     pda::delegate::delegate_pda_seeds,
 };
@@ -36,13 +36,11 @@ pub fn process_add_delegate(
 
     // A copied `AccountView` handle writes through to the same runtime account.
     let mut delegate_pda = *delegate_pda;
-    DelegateAccount::initialize(
-        delegate_pda.try_borrow_mut()?,
-        &Delegation {
-            delegate: *delegate.address(),
-            permissions,
-        },
-    )?;
+    DelegateAccount {
+        delegate: *delegate.address(),
+        permissions,
+    }
+    .initialize(&mut delegate_pda.try_borrow_mut()?)?;
 
     Ok(())
 }

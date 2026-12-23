@@ -11,7 +11,7 @@
 pub mod buffer;
 pub mod state;
 
-use cow_settlement_interface::Pubkey;
+use solana_pubkey::Pubkey;
 
 /// The program address this build targets, chosen at compile time. Every
 /// compile-time PDA in this module derives from it.
