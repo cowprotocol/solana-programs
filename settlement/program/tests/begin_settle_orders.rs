@@ -34,7 +34,7 @@ use cow_settlement_client::cow_settlement_interface::{
         FINALIZE_FIXED_ACCOUNTS, INSTRUCTIONS_SYSVAR_ID, MINT_PLACEHOLDER,
     },
     pda::{buffer::find_buffer_pda, order::find_order_pda},
-    Instruction, SettlementError, SettlementInstruction,
+    SettlementError, SettlementInstruction,
 };
 use cow_settlement_client::instruction::{
     BeginSettle, FinalizeSettle, FinalizedIntent, InitializedIntent, Pull, TokenProgram,
@@ -43,6 +43,7 @@ use cow_settlement_client::pda::order::DecodedOrderAccount;
 use cow_settlement_interface::data::intent::{Asset, OrderIntent, TokenAsset};
 use litesvm::LiteSVM;
 use litesvm_token::spl_token::error::TokenError;
+use solana_instruction::Instruction;
 use solana_program_pack::Pack;
 use solana_sdk::{
     instruction::{AccountMeta, InstructionError},

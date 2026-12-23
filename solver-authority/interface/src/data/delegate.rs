@@ -19,7 +19,6 @@
 //! (granted), and at least one must be granted.
 
 use core::mem::size_of;
-use core::ops::{Deref, DerefMut};
 
 use arrayref::{array_refs, mut_array_refs};
 use solana_program_error::ProgramError;
@@ -55,8 +54,8 @@ pub struct Permissions {
 impl Permissions {
     /// One byte per permission, `can_add` then `can_remove`: 1 if granted, 0
     /// if not.
-    pub const fn encode(&self) -> [u8; WIDTH_PERMISSIONS] {
-        [self.can_add as u8, self.can_remove as u8]
+    pub fn encode(&self) -> [u8; WIDTH_PERMISSIONS] {
+        [u8::from(self.can_add), u8::from(self.can_remove)]
     }
 
     /// Decode the permissions, or `None` if a byte is neither 0 nor 1 or
@@ -78,124 +77,60 @@ impl Permissions {
     }
 }
 
-/// The parameters used to initialize a delegate account.
+/// The contents of a delegate account.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Delegation {
+pub struct DelegateAccount {
     /// The delegate the account belongs to.
     pub delegate: Pubkey,
     /// What the delegate may do.
     pub permissions: Permissions,
 }
 
-/// A borrowed view over the bytes of a delegate account, split into its named
-/// slots.
-struct DelegateSlots<'a> {
-    discriminator: &'a [u8; WIDTH_DISCRIMINATOR],
-    delegate: &'a [u8; WIDTH_PUBKEY],
-    permissions: &'a [u8; WIDTH_PERMISSIONS],
-}
-
-/// The mutable counterpart of [`DelegateSlots`], for in-place writes.
-struct DelegateSlotsMut<'a> {
-    discriminator: &'a mut [u8; WIDTH_DISCRIMINATOR],
-    delegate: &'a mut [u8; WIDTH_PUBKEY],
-    permissions: &'a mut [u8; WIDTH_PERMISSIONS],
-}
-
-/// Split a delegate account into its named slots.
-#[inline]
-fn delegate_slots(bytes: &[u8; WIDTH_DELEGATE]) -> DelegateSlots<'_> {
-    let (discriminator, delegate, permissions) =
-        array_refs![bytes, WIDTH_DISCRIMINATOR, WIDTH_PUBKEY, WIDTH_PERMISSIONS];
-    DelegateSlots {
-        discriminator,
-        delegate,
-        permissions,
-    }
-}
-
-/// [`delegate_slots`] over a mutable delegate account, for in-place writes.
-#[inline]
-fn delegate_slots_mut(bytes: &mut [u8; WIDTH_DELEGATE]) -> DelegateSlotsMut<'_> {
-    let (discriminator, delegate, permissions) =
-        mut_array_refs![bytes, WIDTH_DISCRIMINATOR, WIDTH_PUBKEY, WIDTH_PERMISSIONS];
-    DelegateSlotsMut {
-        discriminator,
-        delegate,
-        permissions,
-    }
-}
-
-/// A zero-copy accessor over a delegate account's canonical byte
-/// representation: the discriminator byte, the delegate and the permissions.
-///
-/// `T` is the borrow backing it, anything that dereferences to the account's
-/// bytes: `&[u8]` grants read access; `&mut [u8]` grants write access.
-pub struct DelegateAccount<T>(T);
-
-impl<T: Deref<Target = [u8]>> DelegateAccount<T> {
-    /// Wrap an account's bytes, checking they are exactly a delegate account
-    /// long, begin with the delegate discriminator and hold valid permissions.
-    /// Every accessor relies on that guarantee not to panic.
-    pub fn attach(bytes: T) -> Result<Self, ProgramError> {
-        let account: &[u8; WIDTH_DELEGATE] = bytes
-            .deref()
+impl DelegateAccount {
+    /// Write this delegate account into `bytes`. Fails with
+    /// `InvalidAccountData` if `bytes` isn't exactly a delegate account long,
+    /// or with `InvalidArgument` if the permissions grant nothing. Nothing is
+    /// written on failure.
+    pub fn initialize(&self, bytes: &mut [u8]) -> Result<(), ProgramError> {
+        let bytes: &mut [u8; WIDTH_DELEGATE] = bytes
             .try_into()
             .map_err(|_| ProgramError::InvalidAccountData)?;
-        let slots = delegate_slots(account);
-        if slots.discriminator != &[DISCRIMINATOR] {
-            return Err(ProgramError::InvalidAccountData);
+        let permissions = self.permissions.encode();
+        // Reading rejects an empty permission set, so writing one would leave
+        // an account no handler can read, which could never be closed.
+        if !Permissions::is_valid_encoding(&permissions) {
+            return Err(ProgramError::InvalidArgument);
         }
-        if !Permissions::is_valid_encoding(slots.permissions) {
-            return Err(ProgramError::InvalidAccountData);
-        }
-        Ok(Self(bytes))
-    }
-
-    fn bytes(&self) -> &[u8; WIDTH_DELEGATE] {
-        self.0
-            .deref()
-            .try_into()
-            .expect("delegate length is guaranteed by any constructor of `DelegateAccount`")
-    }
-
-    /// The delegate the account belongs to.
-    pub fn delegate(&self) -> Pubkey {
-        Pubkey::new_from_array(*delegate_slots(self.bytes()).delegate)
-    }
-
-    /// What the delegate may do.
-    pub fn permissions(&self) -> Permissions {
-        Permissions::decode(delegate_slots(self.bytes()).permissions)
-            .expect("permissions are validated by any constructor of `DelegateAccount`")
+        let (discriminator_slot, delegate_slot, permissions_slot) =
+            mut_array_refs![bytes, WIDTH_DISCRIMINATOR, WIDTH_PUBKEY, WIDTH_PERMISSIONS];
+        *discriminator_slot = [DISCRIMINATOR];
+        *delegate_slot = self.delegate.to_bytes();
+        *permissions_slot = permissions;
+        Ok(())
     }
 }
 
-impl<T: DerefMut<Target = [u8]>> DelegateAccount<T> {
-    /// Stamp a fresh delegate account into a zeroed account and return the
-    /// accessor over it. Fails with `InvalidArgument` if the permissions grant
-    /// nothing.
-    pub fn initialize(mut bytes: T, args: &Delegation) -> Result<Self, ProgramError> {
-        // `attach` rejects an empty permission set, so writing one would leave
-        // an account no handler can read, which could never be closed.
-        let Permissions {
-            can_add,
-            can_remove,
-        } = args.permissions;
-        if !(can_add || can_remove) {
-            return Err(ProgramError::InvalidArgument);
+impl TryFrom<&[u8]> for DelegateAccount {
+    type Error = ProgramError;
+
+    /// Decode a delegate account. Fails with `InvalidAccountData` unless the
+    /// bytes are exactly a delegate account long, begin with the delegate
+    /// discriminator and hold valid permissions.
+    fn try_from(bytes: &[u8]) -> Result<Self, Self::Error> {
+        let bytes: &[u8; WIDTH_DELEGATE] = bytes
+            .try_into()
+            .map_err(|_| ProgramError::InvalidAccountData)?;
+        let (discriminator, delegate, permissions) =
+            array_refs![bytes, WIDTH_DISCRIMINATOR, WIDTH_PUBKEY, WIDTH_PERMISSIONS];
+        if discriminator != &[DISCRIMINATOR] {
+            return Err(ProgramError::InvalidAccountData);
         }
-        {
-            let account: &mut [u8; WIDTH_DELEGATE] = bytes
-                .deref_mut()
-                .try_into()
-                .map_err(|_| ProgramError::InvalidAccountData)?;
-            let slots = delegate_slots_mut(account);
-            *slots.discriminator = [DISCRIMINATOR];
-            *slots.delegate = args.delegate.to_bytes();
-            *slots.permissions = args.permissions.encode();
-        }
-        Ok(Self(bytes))
+        let permissions =
+            Permissions::decode(permissions).ok_or(ProgramError::InvalidAccountData)?;
+        Ok(Self {
+            delegate: Pubkey::new_from_array(*delegate),
+            permissions,
+        })
     }
 }
 
@@ -206,12 +141,14 @@ pub mod fixtures {
     use proptest::prelude::*;
     use solana_pubkey::Pubkey;
 
-    use super::{DelegateAccount, Delegation, Permissions, WIDTH_DELEGATE};
+    use super::{DelegateAccount, Permissions, WIDTH_DELEGATE};
 
-    /// The bytes of a delegate account initialized with `args`.
-    pub fn delegate_account_bytes(args: &Delegation) -> [u8; WIDTH_DELEGATE] {
+    /// The bytes of `account`.
+    pub fn delegate_account_bytes(account: &DelegateAccount) -> [u8; WIDTH_DELEGATE] {
         let mut bytes = [0u8; WIDTH_DELEGATE];
-        DelegateAccount::initialize(&mut bytes[..], args).expect("delegate fits");
+        account
+            .initialize(&mut bytes)
+            .expect("valid delegate account");
         bytes
     }
 
@@ -228,9 +165,9 @@ pub mod fixtures {
             })
     }
 
-    /// Any valid [`Delegation`].
-    pub fn arb_delegation() -> impl Strategy<Value = Delegation> {
-        (any::<[u8; 32]>(), arb_permissions()).prop_map(|(delegate, permissions)| Delegation {
+    /// Any valid [`DelegateAccount`].
+    pub fn arb_delegate_account() -> impl Strategy<Value = DelegateAccount> {
+        (any::<[u8; 32]>(), arb_permissions()).prop_map(|(delegate, permissions)| DelegateAccount {
             delegate: Pubkey::new_from_array(delegate),
             permissions,
         })
@@ -240,6 +177,7 @@ pub mod fixtures {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use proptest::prelude::*;
     use test_fixtures::key::pubkey_from_seed;
 
     const ADD_ONLY: Permissions = Permissions {
@@ -249,7 +187,7 @@ mod tests {
 
     /// A valid delegate account, for tests where its content doesn't matter.
     fn sample_delegate_bytes() -> [u8; WIDTH_DELEGATE] {
-        fixtures::delegate_account_bytes(&Delegation {
+        fixtures::delegate_account_bytes(&DelegateAccount {
             delegate: pubkey_from_seed("sample_delegate_bytes's arbitrary delegate"),
             permissions: ADD_ONLY,
         })
@@ -259,7 +197,7 @@ mod tests {
     fn delegate_has_the_canonical_wire_layout() {
         assert_eq!(WIDTH_DELEGATE, 35);
 
-        let bytes = fixtures::delegate_account_bytes(&Delegation {
+        let bytes = fixtures::delegate_account_bytes(&DelegateAccount {
             delegate: Pubkey::new_from_array([0x11; 32]),
             permissions: Permissions {
                 can_add: false,
@@ -380,23 +318,35 @@ mod tests {
         ]
         .concat();
 
-        let account = DelegateAccount::attach(&bytes[..]).expect("valid delegate");
-        assert_eq!(account.delegate(), delegate);
-        assert_eq!(account.permissions(), ADD_ONLY);
+        assert_eq!(
+            DelegateAccount::try_from(&bytes[..]),
+            Ok(DelegateAccount {
+                delegate,
+                permissions: ADD_ONLY,
+            }),
+        );
+    }
+
+    proptest! {
+        #[test]
+        fn reads_what_it_initializes(account in fixtures::arb_delegate_account()) {
+            let bytes = fixtures::delegate_account_bytes(&account);
+            prop_assert_eq!(DelegateAccount::try_from(&bytes[..]), Ok(account));
+        }
     }
 
     #[test]
-    fn attach_rejects_wrong_discriminator() {
+    fn try_from_rejects_wrong_discriminator() {
         let mut bytes = sample_delegate_bytes();
         bytes[0] = SolverAuthorityAccount::State.discriminator();
         assert_eq!(
-            DelegateAccount::attach(&bytes[..]).err(),
+            DelegateAccount::try_from(&bytes[..]).err(),
             Some(ProgramError::InvalidAccountData),
         );
     }
 
     #[test]
-    fn attach_rejects_invalid_permissions() {
+    fn try_from_rejects_invalid_permissions() {
         let bytes = [
             &[DISCRIMINATOR][..],
             &pubkey_from_seed("delegate").to_bytes()[..],
@@ -405,7 +355,7 @@ mod tests {
         ]
         .concat();
         assert_eq!(
-            DelegateAccount::attach(&bytes[..]).err(),
+            DelegateAccount::try_from(&bytes[..]).err(),
             Some(ProgramError::InvalidAccountData),
         );
     }
@@ -413,7 +363,7 @@ mod tests {
     #[test]
     fn initialize_rejects_empty_permissions() {
         let mut bytes = [0u8; WIDTH_DELEGATE];
-        let args = Delegation {
+        let account = DelegateAccount {
             delegate: pubkey_from_seed("delegate"),
             permissions: Permissions {
                 can_add: false,
@@ -421,54 +371,54 @@ mod tests {
             },
         };
         assert_eq!(
-            DelegateAccount::initialize(&mut bytes[..], &args).err(),
-            Some(ProgramError::InvalidArgument),
+            account.initialize(&mut bytes),
+            Err(ProgramError::InvalidArgument),
         );
         assert_eq!(bytes, [0u8; WIDTH_DELEGATE], "nothing is written");
     }
 
     #[test]
-    fn attach_rejects_too_short_buffer() {
+    fn try_from_rejects_too_short_buffer() {
         let bytes = sample_delegate_bytes();
         assert_eq!(
-            DelegateAccount::attach(&bytes[..WIDTH_DELEGATE - 1]).err(),
+            DelegateAccount::try_from(&bytes[..WIDTH_DELEGATE - 1]).err(),
             Some(ProgramError::InvalidAccountData),
         );
     }
 
     #[test]
-    fn attach_rejects_too_long_buffer() {
+    fn try_from_rejects_too_long_buffer() {
         let mut bytes = sample_delegate_bytes().to_vec();
         bytes.push(0x01);
         assert_eq!(
-            DelegateAccount::attach(&bytes[..]).err(),
+            DelegateAccount::try_from(&bytes[..]).err(),
             Some(ProgramError::InvalidAccountData),
         );
     }
 
     #[test]
     fn initialize_rejects_too_small_buffer() {
-        let args = Delegation {
+        let account = DelegateAccount {
             delegate: pubkey_from_seed("delegate"),
             permissions: ADD_ONLY,
         };
         let mut bytes = [0u8; WIDTH_DELEGATE - 1];
         assert_eq!(
-            DelegateAccount::initialize(&mut bytes[..], &args).err(),
-            Some(ProgramError::InvalidAccountData),
+            account.initialize(&mut bytes),
+            Err(ProgramError::InvalidAccountData),
         );
     }
 
     #[test]
     fn initialize_rejects_too_large_buffer() {
-        let args = Delegation {
+        let account = DelegateAccount {
             delegate: pubkey_from_seed("delegate"),
             permissions: ADD_ONLY,
         };
         let mut bytes = [0u8; WIDTH_DELEGATE + 1];
         assert_eq!(
-            DelegateAccount::initialize(&mut bytes[..], &args).err(),
-            Some(ProgramError::InvalidAccountData),
+            account.initialize(&mut bytes),
+            Err(ProgramError::InvalidAccountData),
         );
     }
 }

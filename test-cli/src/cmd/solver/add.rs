@@ -1,5 +1,6 @@
 use clap::Args as ClapArgs;
-use cow_settlement_client::{cow_settlement_interface::Pubkey, instruction::AddSolver};
+use cow_settlement_client::instruction::AddSolver;
+use solana_pubkey::Pubkey;
 
 use crate::cmd::Context;
 use crate::utils::output::print_summary;
