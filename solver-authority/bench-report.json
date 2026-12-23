@@ -5,7 +5,7 @@
   },
   "compute_units": {
     "initialize/happy_path_initializes_state_pda_with_expected_data": 4521,
-    "transfer_authority/transfers_the_authority": 137
+    "transfer_authority/transfers_the_authority": 140
   },
   "transaction_bytes": {
     "initialize/happy_path_initializes_state_pda_with_expected_data": 269,

@@ -24,7 +24,9 @@ pub enum SolverAuthorityInstruction {
     Initialize = 3,
     /// Transfers the authority to another account in a single step. Only the
     /// current authority may sign the transfer.
-    TransferAuthority = 1,
+    ///
+    /// Same discriminator as the settlement program's `TransferAuthority`.
+    TransferAuthority = 7,
 }
 
 impl SolverAuthorityInstruction {
@@ -158,6 +160,14 @@ mod tests {
         assert_eq!(
             SolverAuthorityInstruction::Initialize.discriminator(),
             cow_settlement_interface::SettlementInstruction::Initialize.discriminator(),
+        );
+    }
+
+    #[test]
+    fn transfer_authority_discriminator_matches_settlement() {
+        assert_eq!(
+            SolverAuthorityInstruction::TransferAuthority.discriminator(),
+            cow_settlement_interface::SettlementInstruction::TransferAuthority.discriminator(),
         );
     }
 }
