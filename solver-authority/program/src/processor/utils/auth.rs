@@ -45,17 +45,17 @@ pub fn require_delegate(
     }
 
     // A delegate account is identified by being owned by this program and
-    // carrying the delegate discriminator (checked by `attach`): only
+    // carrying the delegate discriminator (checked when decoding it): only
     // `AddDelegate` creates it. It records which delegate it belongs to.
     if !delegate_pda.owned_by(program_id) {
         return Err(ProgramError::InvalidAccountOwner);
     }
-    let delegation = DelegateAccount::attach(delegate_pda.try_borrow()?)?;
-    if delegate.address() != &delegation.delegate() {
+    let delegate_account = DelegateAccount::try_from(&delegate_pda.try_borrow()?[..])?;
+    if delegate.address() != &delegate_account.delegate {
         return Err(ProgramError::IncorrectAuthority);
     }
 
-    Ok(delegation.permissions())
+    Ok(delegate_account.permissions)
 }
 
 #[cfg(test)]
@@ -64,7 +64,7 @@ mod tests {
     use cow_solver_authority_interface::data::{
         delegate::{
             fixtures::{delegate_account_bytes, REMOVE_ONLY},
-            Delegation, Permissions,
+            DelegateAccount, Permissions,
         },
         state::{fixtures::state_account_bytes, StateInitArgs},
     };
@@ -144,7 +144,7 @@ mod tests {
         let delegate_pda = fake_account_owned_by(
             pubkey_from_seed("delegate pda"),
             program_id,
-            &delegate_account_bytes(&Delegation {
+            &delegate_account_bytes(&DelegateAccount {
                 delegate: authority,
                 permissions: Permissions {
                     can_add: true,
@@ -168,7 +168,7 @@ mod tests {
         fake_account_owned_by(
             pubkey_from_seed("delegate_pda_recording's delegate pda"),
             program_id,
-            &delegate_account_bytes(&Delegation {
+            &delegate_account_bytes(&DelegateAccount {
                 delegate,
                 permissions,
             }),

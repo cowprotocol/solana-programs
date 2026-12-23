@@ -24,11 +24,12 @@ use cow_settlement_client::{
         data::intent::{Asset, OrderIntent, TokenAsset},
         instruction::settle::FINALIZE_FIXED_ACCOUNTS,
         pda::buffer::KNOWN_MINTS,
-        Instruction, SettlementError,
+        SettlementError,
     },
     instruction::TokenProgram,
 };
 use litesvm_token::spl_token::error::TokenError;
+use solana_instruction::Instruction;
 use solana_sdk::{
     instruction::InstructionError, program_error::ProgramError, pubkey::Pubkey, signer::Signer,
     transaction::TransactionError,

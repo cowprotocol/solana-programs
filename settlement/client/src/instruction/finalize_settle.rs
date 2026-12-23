@@ -7,8 +7,9 @@ use cow_settlement_interface::{
         order::find_order_pda,
         state::find_state_pda,
     },
-    Instruction, Pubkey,
 };
+use solana_instruction::Instruction;
+use solana_pubkey::Pubkey;
 
 use super::begin_settle::TokenProgram;
 
