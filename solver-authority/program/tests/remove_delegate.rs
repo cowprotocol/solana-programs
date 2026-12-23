@@ -1,6 +1,6 @@
 use cow_solver_authority_client::cow_solver_authority_interface::{
     data::{
-        delegate::{fixtures::delegate_account_bytes, Delegation, Permissions},
+        delegate::{fixtures::delegate_account_bytes, DelegateAccount, Permissions},
         state::{fixtures::state_account_bytes, StateInitArgs},
     },
     instruction::remove_delegate::RemoveDelegate as RemoveDelegateRaw,
@@ -179,7 +179,7 @@ fn rejects_a_forged_delegate_not_owned_by_the_program() {
     let forged = create_account(
         &mut svm,
         &unique_pubkey(),
-        &delegate_account_bytes(&Delegation {
+        &delegate_account_bytes(&DelegateAccount {
             delegate,
             permissions: ADD_ONLY,
         }),

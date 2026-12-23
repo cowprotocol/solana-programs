@@ -19,7 +19,7 @@ use crate::SolverAuthorityInstruction;
 /// `state_pda` must be the state PDA (see
 /// [`crate::pda::state::find_state_pda`]).
 ///
-/// Wire format: `[discriminator=3]`, 1 byte. Required accounts:
+/// Wire format: `[discriminator=33]`, 1 byte. Required accounts:
 /// `[authority (S), rent_recipient (W), state_pda (R), delegate_pda (W)]`.
 #[derive(Clone, Debug)]
 pub struct RemoveDelegate {
@@ -160,8 +160,8 @@ mod tests {
         assert_eq!(
             remove_delegate_data(),
             [
-                // discriminator (RemoveDelegate = 3)
-                0x03,
+                // discriminator (RemoveDelegate = 33)
+                0x21,
             ]
         );
     }

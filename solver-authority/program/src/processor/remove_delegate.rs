@@ -27,7 +27,7 @@ pub fn process_remove_delegate(
     if !delegate_pda.owned_by(program_id) {
         return Err(ProgramError::InvalidAccountOwner);
     }
-    DelegateAccount::attach(delegate_pda.try_borrow()?)?;
+    DelegateAccount::try_from(&delegate_pda.try_borrow()?[..])?;
 
     // Copied `AccountView` handles write through to the same runtime accounts.
     let (mut delegate_pda, mut rent_recipient) = (*delegate_pda, *rent_recipient);

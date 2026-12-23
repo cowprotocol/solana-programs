@@ -3,8 +3,9 @@
 use cow_settlement_interface::{
     data::intent::OrderIntent,
     pda::{order::find_order_pda, state::find_state_pda},
-    Instruction, Pubkey,
 };
+use solana_instruction::Instruction;
+use solana_pubkey::Pubkey;
 
 // Reexport the interface's `Pull` and `TokenProgram` so the client provides
 // all the types a caller needs to build a settlement.

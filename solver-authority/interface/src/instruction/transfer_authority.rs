@@ -22,7 +22,7 @@ use crate::SolverAuthorityInstruction;
 /// `new_authority` is passed as an account rather than in the data so explorers
 /// show it alongside the other accounts. The program never reads or checks it.
 ///
-/// Wire format: `[discriminator=1]`.
+/// Wire format: `[discriminator=7]`.
 /// Required accounts: `[authority (S), state_pda (W), new_authority]`.
 #[derive(Clone, Debug)]
 pub struct TransferAuthority {
@@ -167,8 +167,8 @@ mod tests {
         .into();
 
         let expected: [u8; 1] = [
-            // discriminator (TransferAuthority = 1)
-            0x01,
+            // discriminator (TransferAuthority = 7)
+            0x07,
         ];
         assert_eq!(data, expected);
     }

@@ -33,7 +33,7 @@ pub fn require_authority(
 mod tests {
     use super::*;
     use cow_solver_authority_interface::data::{
-        delegate::{fixtures::delegate_account_bytes, Delegation, Permissions},
+        delegate::{fixtures::delegate_account_bytes, DelegateAccount, Permissions},
         state::{fixtures::state_account_bytes, StateInitArgs},
     };
     use test_fixtures::account_view::{fake_account, fake_account_owned_by, fake_signer};
@@ -112,7 +112,7 @@ mod tests {
         let delegate_pda = fake_account_owned_by(
             pubkey_from_seed("delegate pda"),
             program_id,
-            &delegate_account_bytes(&Delegation {
+            &delegate_account_bytes(&DelegateAccount {
                 delegate: authority,
                 permissions: Permissions {
                     can_add: true,
