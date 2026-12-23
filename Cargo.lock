@@ -983,7 +983,6 @@ name = "cow-solver-authority-client"
 version = "0.1.0"
 dependencies = [
  "cow-solver-authority-interface",
- "proptest",
  "solana-instruction",
  "solana-program-error",
  "solana-pubkey 4.2.1",
