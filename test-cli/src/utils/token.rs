@@ -92,10 +92,7 @@ pub fn resolve(
 
     // A symbol — `owner`'s ATA for the mint it names.
     let Some(mint) = named_mint(rpc, token_str)? else {
-        anyhow::bail!(
-            "unknown token '{token_str}'; supported symbols: SOL, WSOL, USDC — \
-             or provide a mint / token-account address"
-        )
+        anyhow::bail!("unknown token '{token_str}'; provide a mint / token-account address")
     };
     resolve_from_mint(rpc, owner, &mint)
 }
@@ -112,12 +109,8 @@ pub struct MintDetails {
 pub fn resolve_mint(rpc: &RpcClient, token_str: &str) -> anyhow::Result<MintDetails> {
     let mint = match token_str.parse::<Pubkey>() {
         Ok(mint) => mint,
-        Err(_) => named_mint(rpc, token_str)?.with_context(|| {
-            format!(
-                "unknown token '{token_str}'; supported symbols: SOL, WSOL, USDC — \
-                 or provide a mint address"
-            )
-        })?,
+        Err(_) => named_mint(rpc, token_str)?
+            .with_context(|| format!("unknown token '{token_str}'; provide a mint address"))?,
     };
     let (_, mint_data) = fetch_mint(rpc, &mint)?;
     Ok(MintDetails { mint, mint_data })
