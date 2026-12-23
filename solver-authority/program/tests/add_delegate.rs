@@ -1,6 +1,9 @@
 use cow_solver_authority_client::cow_solver_authority_interface::{
     data::{
-        delegate::{fixtures::ADD_ONLY, Permissions},
+        delegate::{
+            fixtures::{ADD_ONLY, ALL_PERMISSIONS},
+            Permissions,
+        },
         state::{fixtures::state_account_bytes, StateInitArgs},
     },
     instruction::add_delegate::AddDelegate as AddDelegateRaw,
@@ -49,10 +52,7 @@ fn read_delegate_account(
 fn adds_a_delegate() {
     let (mut svm, params) = setup_init();
     let delegate = unique_pubkey();
-    let permissions = Permissions {
-        can_add: true,
-        can_remove: true,
-    };
+    let permissions = ALL_PERMISSIONS;
 
     let tx = add_delegate_tx(&svm, &params, &delegate, permissions.clone());
     send_transaction_metered(&mut svm, tx, BenchLabel::AddDelegate)

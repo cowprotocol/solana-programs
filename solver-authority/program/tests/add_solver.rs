@@ -1,10 +1,7 @@
 use cow_settlement_interface::SettlementError;
 use cow_solver_authority::settlement::SETTLEMENT_PROGRAM_ID;
 use cow_solver_authority_client::cow_solver_authority_interface::{
-    data::delegate::{
-        fixtures::{ADD_ONLY, REMOVE_ONLY},
-        Permissions,
-    },
+    data::delegate::fixtures::{ADD_ONLY, ALL_PERMISSIONS, REMOVE_ONLY},
     instruction::add_solver::{AddSolver as AddSolverRaw, SYSTEM_PROGRAM_ID},
     pda::delegate::find_delegate_pda,
     SolverAuthorityError,
@@ -219,10 +216,7 @@ fn rejects_an_existing_solver() {
 
 #[test]
 fn a_delegate_with_both_permissions_can_add() {
-    let (mut svm, params, settlement, delegate) = setup_with_delegate(Permissions {
-        can_add: true,
-        can_remove: true,
-    });
+    let (mut svm, params, settlement, delegate) = setup_with_delegate(ALL_PERMISSIONS);
     let solver = unique_pubkey();
 
     send(

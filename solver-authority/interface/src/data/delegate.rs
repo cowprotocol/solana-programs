@@ -164,6 +164,12 @@ pub mod fixtures {
         can_remove: true,
     };
 
+    /// Delegate permissions granting both `can_add` and `can_remove`.
+    pub const ALL_PERMISSIONS: Permissions = Permissions {
+        can_add: true,
+        can_remove: true,
+    };
+
     /// Any valid [`Permissions`]: at least one is granted.
     pub fn arb_permissions() -> impl Strategy<Value = Permissions> {
         (any::<bool>(), any::<bool>())

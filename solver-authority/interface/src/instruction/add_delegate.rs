@@ -107,7 +107,8 @@ impl<'a, A> InstructionInputParsing<'a, A> for AddDelegateInput<'a, A> {
 /// crate's tests and the program's via the `test-fixtures` feature.
 #[cfg(any(test, feature = "test-fixtures"))]
 pub mod fixtures {
-    use super::{AddDelegate, Instruction, Permissions, Pubkey};
+    use super::{AddDelegate, Instruction, Pubkey};
+    use crate::data::delegate::fixtures::ALL_PERMISSIONS;
 
     /// Number of accounts `AddDelegate` expects: authority, payer, state PDA,
     /// delegate PDA, delegate, system program.
@@ -124,10 +125,7 @@ pub mod fixtures {
             state_pda: zero,
             delegate_pda: zero,
             delegate: zero,
-            permissions: Permissions {
-                can_add: true,
-                can_remove: true,
-            },
+            permissions: ALL_PERMISSIONS,
         })
         .data
     }
@@ -137,6 +135,7 @@ pub mod fixtures {
 mod tests {
     use super::fixtures::{add_delegate_data, NUM_ACCOUNTS};
     use super::*;
+    use crate::data::delegate::fixtures::ALL_PERMISSIONS;
     use solana_account_view::AccountView;
     use test_fixtures::account_meta::{
         assert_readonly_nonsigner, assert_readonly_signer, assert_writable_nonsigner,
@@ -280,10 +279,7 @@ mod tests {
             state_pda,
             delegate_pda,
             delegate,
-            permissions: Permissions {
-                can_add: true,
-                can_remove: true,
-            },
+            permissions: ALL_PERMISSIONS,
         }
         .into();
 

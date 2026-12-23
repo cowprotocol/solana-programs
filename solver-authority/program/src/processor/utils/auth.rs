@@ -63,7 +63,7 @@ mod tests {
     use super::*;
     use cow_solver_authority_interface::data::{
         delegate::{
-            fixtures::{delegate_account_bytes, REMOVE_ONLY},
+            fixtures::{delegate_account_bytes, ALL_PERMISSIONS, REMOVE_ONLY},
             DelegateAccount, Permissions,
         },
         state::{fixtures::state_account_bytes, StateInitArgs},
@@ -146,10 +146,7 @@ mod tests {
             program_id,
             &delegate_account_bytes(&DelegateAccount {
                 delegate: authority,
-                permissions: Permissions {
-                    can_add: true,
-                    can_remove: true,
-                },
+                permissions: ALL_PERMISSIONS,
             }),
         );
         assert_eq!(
