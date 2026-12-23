@@ -1,12 +1,12 @@
 //! `RemoveDelegate` instruction handler.
 
 use cow_solver_authority_interface::{
-    data::delegate::DelegateAccount,
+    data::{delegate::DelegateAccount, state::StateAccount},
     instruction::{remove_delegate::RemoveDelegateInput, InstructionInputParsing},
 };
 use pinocchio::{error::ProgramError, AccountView, Address, ProgramResult};
 
-use crate::processor::utils::auth::require_authority;
+use crate::processor::utils::auth::require_recorded_signer;
 
 pub fn process_remove_delegate(
     program_id: &Address,
@@ -21,7 +21,7 @@ pub fn process_remove_delegate(
         delegate,
     } = RemoveDelegateInput::parse(instruction_data, accounts)?;
 
-    require_authority(program_id, authority, state_pda)?;
+    require_recorded_signer::<StateAccount<&[u8]>>(program_id, authority, state_pda)?;
 
     // A delegate PDA is identified by being owned by this program and carrying
     // the delegate discriminator: only `AddDelegate` creates it.

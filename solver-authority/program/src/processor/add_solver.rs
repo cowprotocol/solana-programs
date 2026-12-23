@@ -1,6 +1,7 @@
 //! `AddSolver` instruction handler.
 
 use cow_solver_authority_interface::{
+    data::delegate::DelegateAccount,
     instruction::{add_solver::AddSolverInput, InstructionInputParsing},
     pda::state::STATE_PDA_SEEDS,
     SolverAuthorityError,
@@ -12,7 +13,7 @@ use pinocchio::{
     AccountView, Address, ProgramResult,
 };
 
-use crate::{processor::utils::auth::require_delegate, settlement::SETTLEMENT_PROGRAM_ID};
+use crate::{processor::utils::auth::require_recorded_signer, settlement::SETTLEMENT_PROGRAM_ID};
 
 pub fn process_add_solver(
     program_id: &Address,
@@ -30,7 +31,7 @@ pub fn process_add_solver(
         solver: _,
     } = AddSolverInput::parse(instruction_data, accounts)?;
 
-    if !require_delegate(program_id, delegate, delegate_pda)?.can_add {
+    if !require_recorded_signer::<DelegateAccount>(program_id, delegate, delegate_pda)?.can_add {
         return Err(SolverAuthorityError::DelegateCannotAddSolvers.into());
     }
 

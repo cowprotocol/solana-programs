@@ -9,7 +9,7 @@ use cow_solver_authority_interface::{
 };
 use pinocchio::{AccountView, Address, ProgramResult};
 
-use crate::processor::utils::auth::require_authority;
+use crate::processor::utils::auth::require_recorded_signer;
 
 pub fn process_transfer_authority(
     program_id: &Address,
@@ -22,7 +22,7 @@ pub fn process_transfer_authority(
         new_authority,
     } = TransferAuthorityInput::parse(instruction_data, accounts)?;
 
-    require_authority(program_id, authority, state_pda)?;
+    require_recorded_signer::<StateAccount<&[u8]>>(program_id, authority, state_pda)?;
 
     // A copied `AccountView` writes through to the same runtime account, so the
     // mutable view goes through this local copy.
