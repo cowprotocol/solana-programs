@@ -18,7 +18,9 @@ pub mod initialize;
 pub enum SolverAuthorityInstruction {
     /// Creates the singleton state PDA, recording the authority. Succeeds only
     /// once, and only when paid for by the hardcoded initializer.
-    Initialize = 0,
+    ///
+    /// Same discriminator as the settlement program's `Initialize`.
+    Initialize = 3,
 }
 
 impl SolverAuthorityInstruction {
@@ -140,8 +142,16 @@ mod tests {
     #[test]
     fn instruction_try_from_matches_initialize() {
         assert_eq!(
-            SolverAuthorityInstruction::try_from(0),
+            SolverAuthorityInstruction::try_from(3),
             Ok(SolverAuthorityInstruction::Initialize)
+        );
+    }
+
+    #[test]
+    fn initialize_discriminator_matches_settlement() {
+        assert_eq!(
+            SolverAuthorityInstruction::Initialize.discriminator(),
+            cow_settlement_interface::SettlementInstruction::Initialize.discriminator(),
         );
     }
 }

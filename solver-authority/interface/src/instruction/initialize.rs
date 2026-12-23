@@ -32,7 +32,7 @@ pub use cow_settlement_interface::instruction::initialize::INITIALIZER;
 /// This instruction succeeds only once: a second call fails because the state
 /// PDA already exists.
 ///
-/// Wire format: `[discriminator=0, authority (32 bytes)]`, 33 bytes. Required
+/// Wire format: `[discriminator=3, authority (32 bytes)]`, 33 bytes. Required
 /// accounts: `[payer (W,S), state_pda (W), system_program (R)]`. The system
 /// program must be available for the `CreateAccount` CPI but doesn't need to
 /// sit at that specific position.
@@ -199,8 +199,8 @@ mod tests {
 
         #[rustfmt::skip]
         let expected: [u8; 1 + size_of::<Pubkey>()] = [
-            // discriminator (Initialize = 0)
-            0x00,
+            // discriminator (Initialize = 3)
+            0x03,
             // authority
             0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11,
             0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11,
