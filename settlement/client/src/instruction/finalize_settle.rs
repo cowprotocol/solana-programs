@@ -139,10 +139,9 @@ mod tests {
     use ::proptest::prelude::*;
     use cow_settlement_interface::{
         data::intent::{fixtures::arb_order_intent, TokenAsset},
-        instruction::{
-            fixtures::fake_account_from_array, settle::FinalizeSettleInput, InstructionInputParsing,
-        },
+        instruction::{settle::FinalizeSettleInput, InstructionInputParsing},
     };
+    use test_fixtures::account_view::fake_account_from_array;
     use test_fixtures::key::pubkey_from_seed;
 
     #[test]

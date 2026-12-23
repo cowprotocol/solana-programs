@@ -8,44 +8,6 @@ use solana_sdk::{
 };
 use test_svm::util::{self, transaction::assert_instruction_error};
 
-/// Find a non-canonical PDA for `seeds` under `program_id`: a bump strictly
-/// below the canonical one that still derives an off-curve address. Such a PDA
-/// is a legitimate derivation for the seed scheme, just not the canonical
-/// address the program signs for. Returns the bump and its address.
-pub fn find_noncanonical_pda<const N: usize>(
-    program_id: &Pubkey,
-    seeds: [&[u8]; N],
-) -> (u8, Pubkey) {
-    let (_canonical_pda, canonical_bump) = Pubkey::find_program_address(&seeds, program_id);
-    (0..canonical_bump)
-        .rev()
-        .find_map(|bump| {
-            let bump_seed = [bump];
-            let mut signer_seeds = seeds.to_vec();
-            signer_seeds.push(&bump_seed);
-            Pubkey::create_program_address(&signer_seeds, program_id)
-                .ok()
-                .map(|address| (bump, address))
-        })
-        .expect("seeds must have a non-canonical off-curve bump")
-}
-
-/// Send `tx` and assert it's rejected because `pda` is not the canonical
-/// address the program signs for. The runtime grants the PDA signature only
-/// for the canonical address, so signing `CreateAccount` for any other `pda`
-/// fails the CPI with `PrivilegeEscalation` and leaves `pda` uncreated.
-#[track_caller]
-pub fn assert_rejected_as_noncanonical(svm: &mut LiteSVM, tx: Transaction, pda: &Pubkey) {
-    assert_instruction_error(
-        svm.send_transaction(tx).map_err(|meta| meta.err),
-        InstructionError::PrivilegeEscalation,
-    );
-    assert!(
-        svm.get_account(pda).is_none(),
-        "rejected PDA must not have been created"
-    );
-}
-
 /// Send the transaction built by `make_tx` twice and assert the account it
 /// creates is byte-for-byte unchanged by the second run. The first transaction
 /// must succeed; the second is sent and its outcome returned so the caller can
