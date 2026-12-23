@@ -30,7 +30,10 @@ pub enum SolverAuthorityInstruction {
     TransferAuthority = 7,
     /// Creates a delegate's PDA, recording its permissions. Only the authority
     /// may sign it.
-    AddDelegate = 2,
+    ///
+    /// Instructions the settlement program doesn't have start at 32, clear of
+    /// the settlement program's discriminators with room for it to grow.
+    AddDelegate = 32,
 }
 
 impl SolverAuthorityInstruction {

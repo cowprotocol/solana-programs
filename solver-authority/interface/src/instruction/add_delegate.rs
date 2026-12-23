@@ -27,7 +27,7 @@ use crate::SolverAuthorityInstruction;
 /// `delegate` is passed as an account rather than in the data so explorers
 /// show it alongside the other accounts. The program only uses its address.
 ///
-/// Wire format: `[discriminator=2, can_add, can_remove]`, 3 bytes. Each
+/// Wire format: `[discriminator=32, can_add, can_remove]`, 3 bytes. Each
 /// permission byte is 1 (granted) or 0 (denied), and at least one must be
 /// granted; any other permission bytes fail with `InvalidInstructionData`.
 /// Required accounts: `[authority (S), payer (W,S), state_pda (R),
@@ -196,8 +196,8 @@ mod tests {
     #[test]
     fn add_delegate_input_rejects_invalid_permissions() {
         let accounts = fake_sequential_accounts::<NUM_ACCOUNTS>();
-        // Discriminator (AddDelegate = 2), then the permissions.
-        for data in [[0x02, 0x00, 0x00], [0x02, 0x02, 0x01], [0x02, 0x01, 0x02]] {
+        // Discriminator (AddDelegate = 32), then the permissions.
+        for data in [[0x20, 0x00, 0x00], [0x20, 0x02, 0x01], [0x20, 0x01, 0x02]] {
             assert_eq!(
                 AddDelegateInput::parse(&data, &accounts).err(),
                 Some(ProgramError::InvalidInstructionData),
@@ -257,8 +257,8 @@ mod tests {
 
         #[rustfmt::skip]
         let expected: [u8; 3] = [
-            // discriminator (AddDelegate = 2)
-            0x02,
+            // discriminator (AddDelegate = 32)
+            0x20,
             // permissions (can_add, not can_remove)
             0x01, 0x00,
         ];
