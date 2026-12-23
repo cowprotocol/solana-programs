@@ -30,6 +30,13 @@ pub enum SolverAuthorityInstruction {
     ///
     /// Same discriminator as the settlement program's `TransferAuthority`.
     TransferAuthority = 7,
+    /// Adds a solver to the settlement program through its own `AddSolver`,
+    /// signed by the state PDA. Only a delegate allowed to add solvers may
+    /// sign it.
+    ///
+    /// The discriminator is the settlement program's `AddSolver` one, so that
+    /// both instructions share the same wire format.
+    AddSolver = 8,
     /// Creates a delegate's PDA, recording its permissions. Only the authority
     /// may sign it.
     ///
@@ -39,13 +46,6 @@ pub enum SolverAuthorityInstruction {
     /// Closes a delegate's PDA, sending its rent to a recipient. Only the
     /// authority may sign it.
     RemoveDelegate = 33,
-    /// Adds a solver to the settlement program through its own `AddSolver`,
-    /// signed by the state PDA. Only a delegate allowed to add solvers may
-    /// sign it.
-    ///
-    /// The discriminator is the settlement program's `AddSolver` one, so that
-    /// both instructions share the same wire format.
-    AddSolver = 8,
 }
 
 impl SolverAuthorityInstruction {
