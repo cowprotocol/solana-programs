@@ -1,7 +1,7 @@
 use anyhow::Context as _;
-use cow_settlement_client::cow_settlement_interface::Pubkey;
 use solana_commitment_config::CommitmentConfig;
 use solana_instruction::Instruction;
+use solana_pubkey::Pubkey;
 use solana_rpc_client::api::{
     config::RpcSimulateTransactionConfig, response::RpcSimulateTransactionResult,
 };

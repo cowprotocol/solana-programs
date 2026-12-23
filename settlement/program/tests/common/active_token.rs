@@ -8,7 +8,8 @@
 //! with nothing to read it from: creating a mint, sizing a buffer, and aiming a
 //! hardcoded-legacy instruction at the program under test.
 
-use cow_settlement_interface::{token_program::TokenProgram, AccountMeta, Instruction};
+use cow_settlement_interface::token_program::TokenProgram;
+use solana_instruction::{AccountMeta, Instruction};
 use solana_program_pack::Pack;
 use solana_sdk::pubkey::Pubkey;
 use spl_token_2022_interface::state::Account;

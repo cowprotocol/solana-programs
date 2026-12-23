@@ -1,9 +1,8 @@
 //! Builder for the `WithdrawNativeSol` instruction.
 
-use cow_settlement_interface::{
-    pda::{buffer::find_native_sol_buffer_pda, state::find_state_pda},
-    Instruction, Pubkey,
-};
+use cow_settlement_interface::pda::{buffer::find_native_sol_buffer_pda, state::find_state_pda};
+use solana_instruction::Instruction;
+use solana_pubkey::Pubkey;
 
 /// Moves `amount` lamports out of the native SOL buffer to `recipient`.
 /// Authorized by `authority`, the settlement-owned-order authority, which picks
