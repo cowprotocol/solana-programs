@@ -15,8 +15,7 @@ use crate::SolverAuthorityInstruction;
 
 /// The only account allowed to fill `Initialize`'s `payer` slot, so the
 /// initial authority can only be set by a previously authorized address.
-pub const INITIALIZER: Pubkey =
-    solana_pubkey::pubkey!("B6acm3swJK9pJ7fe4i4GQgP7x5A3RndvsdV2bKhcA1i5");
+pub use cow_settlement_interface::instruction::initialize::INITIALIZER;
 
 /// Builder for an `Initialize` instruction.
 ///
@@ -33,7 +32,7 @@ pub const INITIALIZER: Pubkey =
 /// This instruction succeeds only once: a second call fails because the state
 /// PDA already exists.
 ///
-/// Wire format: `[discriminator=0, authority (32 bytes)]`, 33 bytes. Required
+/// Wire format: `[discriminator=3, authority (32 bytes)]`, 33 bytes. Required
 /// accounts: `[payer (W,S), state_pda (W), system_program (R)]`. The system
 /// program must be available for the `CreateAccount` CPI but doesn't need to
 /// sit at that specific position.
@@ -200,8 +199,8 @@ mod tests {
 
         #[rustfmt::skip]
         let expected: [u8; 1 + size_of::<Pubkey>()] = [
-            // discriminator (Initialize = 0)
-            0x00,
+            // discriminator (Initialize = 3)
+            0x03,
             // authority
             0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11,
             0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11,

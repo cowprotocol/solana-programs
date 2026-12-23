@@ -3,10 +3,11 @@ use std::collections::{HashMap, HashSet};
 use anyhow::Context as _;
 use clap::Args as ClapArgs;
 use cow_settlement_client::{
-    cow_settlement_interface::{pda::buffer::find_buffer_pda, Pubkey},
+    cow_settlement_interface::pda::buffer::find_buffer_pda,
     instruction::{CreateBuffers, TokenProgram},
 };
 use solana_instruction::Instruction;
+use solana_pubkey::Pubkey;
 use solana_sdk::account::Account;
 
 use crate::cmd::Context;

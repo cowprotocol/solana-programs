@@ -8,11 +8,12 @@ use crate::common::{
     setup_settle_ready, token,
     token_2022::Extensions,
 };
-use cow_settlement_client::cow_settlement_interface::{data::intent::OrderIntent, Instruction};
+use cow_settlement_client::cow_settlement_interface::data::intent::OrderIntent;
 use cow_settlement_client::instruction::{
     BeginSettle, FinalizeSettle, FinalizedIntent, InitializedIntent, Pull, TokenProgram,
 };
 use litesvm::LiteSVM;
+use solana_instruction::Instruction;
 use solana_sdk::{
     pubkey::Pubkey,
     signature::{Keypair, Signer},

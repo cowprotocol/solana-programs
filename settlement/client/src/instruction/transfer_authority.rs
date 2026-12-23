@@ -1,6 +1,8 @@
 //! Builder for the `TransferAuthority` instruction.
 
-use cow_settlement_interface::{pda::state::find_state_pda, Instruction, Pubkey, Role};
+use cow_settlement_interface::{pda::state::find_state_pda, Role};
+use solana_instruction::Instruction;
+use solana_pubkey::Pubkey;
 
 /// Transfers `role` to `new_authority` in a single step. Signed by `signer`,
 /// which must be the manager or the current holder of `role`.

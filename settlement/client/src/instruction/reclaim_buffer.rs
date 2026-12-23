@@ -3,8 +3,9 @@
 use cow_settlement_interface::{
     pda::{buffer::find_buffer_pda, state::find_state_pda},
     token_program::TokenProgram,
-    Instruction, Pubkey,
 };
+use solana_instruction::Instruction;
+use solana_pubkey::Pubkey;
 
 /// Builder for a `ReclaimBuffer` instruction closing the buffer for each of
 /// `mints` and sending their rent lamports to `reclaim_recipient`, which
