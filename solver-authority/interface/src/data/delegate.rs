@@ -55,8 +55,8 @@ pub struct Permissions {
 impl Permissions {
     /// One byte per permission, `can_add` then `can_remove`: 1 if granted, 0
     /// if not.
-    pub const fn encode(&self) -> [u8; WIDTH_PERMISSIONS] {
-        [self.can_add as u8, self.can_remove as u8]
+    pub fn encode(&self) -> [u8; WIDTH_PERMISSIONS] {
+        [u8::from(self.can_add), u8::from(self.can_remove)]
     }
 
     /// Decode the permissions, or `None` if a byte is neither 0 nor 1 or
