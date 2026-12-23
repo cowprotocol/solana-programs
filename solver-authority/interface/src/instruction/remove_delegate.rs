@@ -14,13 +14,19 @@ use crate::SolverAuthorityInstruction;
 ///
 /// `authority` authorizes the change and must be the current authority; it
 /// signs. `rent_recipient` receives the lamports of `delegate_pda`, the PDA of
-/// the delegate to remove (see [`crate::pda::delegate::find_delegate_pda`]).
+/// `delegate` (see [`crate::pda::delegate::find_delegate_pda`]). If
+/// `delegate_pda` belongs to a delegate other than `delegate`, the instruction
+/// fails with `InvalidArgument`.
+///
+/// `delegate` is passed as a sanity check to which delegate is being removed.
+/// Also, it's an account, so explorers show which delegate is being removed.
 ///
 /// `state_pda` must be the state PDA (see
 /// [`crate::pda::state::find_state_pda`]).
 ///
 /// Wire format: `[discriminator=33]`, 1 byte. Required accounts:
-/// `[authority (S), rent_recipient (W), state_pda (R), delegate_pda (W)]`.
+/// `[authority (S), rent_recipient (W), state_pda (R), delegate_pda (W),
+/// delegate (R)]`.
 #[derive(Clone, Debug)]
 pub struct RemoveDelegate {
     pub program_id: Pubkey,
@@ -28,6 +34,7 @@ pub struct RemoveDelegate {
     pub rent_recipient: Pubkey,
     pub state_pda: Pubkey,
     pub delegate_pda: Pubkey,
+    pub delegate: Pubkey,
 }
 
 impl From<RemoveDelegate> for Instruction {
@@ -39,6 +46,7 @@ impl From<RemoveDelegate> for Instruction {
                 AccountMeta::new(builder.rent_recipient, false),
                 AccountMeta::new_readonly(builder.state_pda, false),
                 AccountMeta::new(builder.delegate_pda, false),
+                AccountMeta::new_readonly(builder.delegate, false),
             ],
             data: vec![SolverAuthorityInstruction::RemoveDelegate.discriminator()],
         }
@@ -51,6 +59,7 @@ pub struct RemoveDelegateInput<'a, A> {
     pub rent_recipient: &'a A,
     pub state_pda: &'a A,
     pub delegate_pda: &'a A,
+    pub delegate: &'a A,
 }
 
 impl<'a, A> InstructionInputParsing<'a, A> for RemoveDelegateInput<'a, A> {
@@ -62,8 +71,8 @@ impl<'a, A> InstructionInputParsing<'a, A> for RemoveDelegateInput<'a, A> {
         }
 
         // Accounts: [authority (S), rent_recipient (W), state_pda (R),
-        // delegate_pda (W)].
-        let [authority, rent_recipient, state_pda, delegate_pda, ..] = accounts else {
+        // delegate_pda (W), delegate (R)].
+        let [authority, rent_recipient, state_pda, delegate_pda, delegate, ..] = accounts else {
             return Err(ProgramError::NotEnoughAccountKeys);
         };
 
@@ -72,6 +81,7 @@ impl<'a, A> InstructionInputParsing<'a, A> for RemoveDelegateInput<'a, A> {
             rent_recipient,
             state_pda,
             delegate_pda,
+            delegate,
         })
     }
 }
@@ -83,8 +93,8 @@ pub mod fixtures {
     use super::{Instruction, Pubkey, RemoveDelegate};
 
     /// Number of accounts `RemoveDelegate` expects: authority, rent recipient,
-    /// state PDA, delegate PDA.
-    pub const NUM_ACCOUNTS: usize = 4;
+    /// state PDA, delegate PDA, delegate.
+    pub const NUM_ACCOUNTS: usize = 5;
 
     /// `RemoveDelegate` instruction data.
     pub fn remove_delegate_data() -> Vec<u8> {
@@ -95,6 +105,7 @@ pub mod fixtures {
             rent_recipient: zero,
             state_pda: zero,
             delegate_pda: zero,
+            delegate: zero,
         })
         .data
     }
@@ -117,7 +128,8 @@ mod tests {
         let rent_recipient = fake_account(pubkey_from_seed("rent recipient"));
         let state_pda = fake_account(pubkey_from_seed("state pda"));
         let delegate_pda = fake_account(pubkey_from_seed("delegate pda"));
-        let accounts = [authority, rent_recipient, state_pda, delegate_pda];
+        let delegate = fake_account(pubkey_from_seed("delegate"));
+        let accounts = [authority, rent_recipient, state_pda, delegate_pda, delegate];
         let data = remove_delegate_data();
 
         let RemoveDelegateInput {
@@ -125,12 +137,14 @@ mod tests {
             rent_recipient: parsed_rent_recipient,
             state_pda: parsed_state_pda,
             delegate_pda: parsed_delegate_pda,
+            delegate: parsed_delegate,
         } = RemoveDelegateInput::parse(&data, &accounts).expect("parse should succeed");
 
         assert_eq!(parsed_authority.address(), authority.address());
         assert_eq!(parsed_rent_recipient.address(), rent_recipient.address());
         assert_eq!(parsed_state_pda.address(), state_pda.address());
         assert_eq!(parsed_delegate_pda.address(), delegate_pda.address());
+        assert_eq!(parsed_delegate.address(), delegate.address());
     }
 
     #[test]
@@ -172,6 +186,7 @@ mod tests {
         let rent_recipient = pubkey_from_seed("rent recipient");
         let state_pda = pubkey_from_seed("state pda");
         let delegate_pda = pubkey_from_seed("delegate pda");
+        let delegate = pubkey_from_seed("delegate");
 
         let Instruction { accounts, .. } = RemoveDelegate {
             program_id: pubkey_from_seed("program id"),
@@ -179,15 +194,18 @@ mod tests {
             rent_recipient,
             state_pda,
             delegate_pda,
+            delegate,
         }
         .into();
 
-        assert_eq!(accounts.len(), 4);
-        // The authority only signs; the state PDA is only read; the delegate
-        // PDA is closed and its lamports credited to the rent recipient.
+        assert_eq!(accounts.len(), 5);
+        // The authority only signs; the state PDA and the delegate are only
+        // read; the delegate PDA is closed and its lamports credited to the
+        // rent recipient.
         assert_readonly_signer(&accounts[0], authority);
         assert_writable_nonsigner(&accounts[1], rent_recipient);
         assert_readonly_nonsigner(&accounts[2], state_pda);
         assert_writable_nonsigner(&accounts[3], delegate_pda);
+        assert_readonly_nonsigner(&accounts[4], delegate);
     }
 }

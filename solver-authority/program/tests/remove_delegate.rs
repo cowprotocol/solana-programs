@@ -36,6 +36,7 @@ fn removal(params: &InitializedParams, delegate: &Pubkey) -> RemoveDelegateRaw {
         rent_recipient: unique_pubkey(),
         state_pda: params.state_pda,
         delegate_pda: find_delegate_pda(&params.program_id, delegate).0,
+        delegate: *delegate,
     }
 }
 
@@ -175,6 +176,24 @@ fn a_delegate_can_be_removed_and_added_again_in_one_transaction() {
     assert_eq!(account.owner, params.program_id);
     assert_rent_exempt(&svm, &account);
     assert_eq!(lamports(&svm, &rent_recipient), rent);
+}
+
+#[test]
+fn rejects_a_delegate_that_doesnt_match_the_delegate_pda() {
+    let (mut svm, params) = setup_init();
+    let delegate = unique_pubkey();
+    let other_delegate = unique_pubkey();
+    add_delegate(&mut svm, &params, &delegate, ADD_ONLY).expect("adding should succeed");
+    add_delegate(&mut svm, &params, &other_delegate, ADD_ONLY).expect("adding should succeed");
+    let mut ix = removal(&params, &delegate);
+    ix.delegate = other_delegate;
+    let delegate_pda = ix.delegate_pda;
+
+    assert_instruction_error(
+        send(&mut svm, &params.payer, &[&params.authority], [ix]),
+        InstructionError::InvalidArgument,
+    );
+    assert!(svm.get_account(&delegate_pda).is_some());
 }
 
 #[test]
