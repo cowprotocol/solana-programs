@@ -15,8 +15,7 @@ use crate::SolverAuthorityInstruction;
 
 /// The only account allowed to fill `Initialize`'s `payer` slot, so the
 /// initial authority can only be set by a previously authorized address.
-pub const INITIALIZER: Pubkey =
-    solana_pubkey::pubkey!("B6acm3swJK9pJ7fe4i4GQgP7x5A3RndvsdV2bKhcA1i5");
+pub use cow_settlement_interface::instruction::initialize::INITIALIZER;
 
 /// Builder for an `Initialize` instruction.
 ///

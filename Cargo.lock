@@ -994,6 +994,7 @@ name = "cow-solver-authority-interface"
 version = "0.1.0"
 dependencies = [
  "arrayref",
+ "cow-settlement-interface 0.5.4",
  "num_enum",
  "solana-account-view",
  "solana-instruction",
