@@ -1,15 +1,13 @@
 use cow_settlement_interface::SettlementError;
-use cow_solver_authority::settlement::SETTLEMENT_PROGRAM_ID;
 use cow_solver_authority_client::cow_solver_authority_interface::{
     data::delegate::fixtures::{ADD_ONLY, ALL_PERMISSIONS, REMOVE_ONLY},
-    instruction::add_solver::{AddSolver as AddSolverRaw, SYSTEM_PROGRAM_ID},
+    instruction::add_solver::SYSTEM_PROGRAM_ID,
     pda::delegate::find_delegate_pda,
     SolverAuthorityError,
 };
 use cow_solver_authority_client::instruction::{AddSolver, RemoveDelegate};
 use solana_sdk::{
     instruction::{Instruction, InstructionError},
-    pubkey::Pubkey,
     signature::Signer,
 };
 use test_svm::util::{
@@ -22,31 +20,11 @@ use test_svm::util::{
 use crate::common::{
     benchmark::{send_transaction_metered, BenchLabel},
     delegate::add_delegate,
-    settlement::{deploy_settlement, is_solver, setup_with_delegate, SettlementParams},
-    setup_init, InitializedParams,
+    settlement::{addition, deploy_settlement, is_solver, setup_with_delegate, PROD},
+    setup_init,
 };
 
 mod common;
-
-/// A valid addition of `solver` by `delegate`, with the test payer funding it.
-/// Tests change single fields to make it invalid.
-fn addition(
-    params: &InitializedParams,
-    settlement: &SettlementParams,
-    delegate: &Pubkey,
-    solver: &Pubkey,
-) -> AddSolverRaw {
-    AddSolverRaw {
-        program_id: params.program_id,
-        delegate: *delegate,
-        payer: params.payer.pubkey(),
-        settlement_state_pda: settlement.state_pda,
-        state_pda: params.state_pda,
-        delegate_pda: find_delegate_pda(&params.program_id, delegate).0,
-        settlement_program: SETTLEMENT_PROGRAM_ID,
-        solver: *solver,
-    }
-}
 
 #[test]
 fn adds_a_solver() {
@@ -55,7 +33,7 @@ fn adds_a_solver() {
 
     let ix = AddSolver {
         program_id: params.program_id,
-        settlement_program: SETTLEMENT_PROGRAM_ID,
+        settlement_program: settlement.program_id,
         delegate: delegate.pubkey(),
         payer: params.payer.pubkey(),
         solver,
@@ -144,18 +122,6 @@ fn rejects_a_removed_delegate() {
     );
 }
 
-#[test]
-fn rejects_another_settlement_program() {
-    let (mut svm, params, settlement, delegate) = setup_with_delegate(ADD_ONLY);
-    let mut ix = addition(&params, &settlement, &delegate.pubkey(), &unique_pubkey());
-    ix.settlement_program = unique_pubkey();
-
-    assert_instruction_error(
-        send(&mut svm, &params.payer, &[&delegate], [ix]),
-        InstructionError::IncorrectProgramId,
-    );
-}
-
 // The program signs for the canonical state PDA only, so the settlement
 // program would be handed a solver authority that didn't sign.
 #[test]
@@ -173,7 +139,7 @@ fn rejects_a_state_pda_other_than_the_canonical_one() {
 #[test]
 fn fails_if_the_program_does_not_hold_the_solver_authority_role() {
     let (svm, params) = setup_init();
-    let (mut svm, settlement) = deploy_settlement(svm);
+    let (mut svm, settlement) = deploy_settlement(svm, &PROD);
     let delegate = unique_keypair();
     add_delegate(&mut svm, &params, &delegate.pubkey(), ADD_ONLY)
         .expect("adding the delegate should succeed");

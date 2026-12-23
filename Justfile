@@ -46,6 +46,7 @@ build-programs: (for-all-programs "build")
 # Build supplementary test programs (.so).
 build-test-programs:
     cargo build-sbf --manifest-path testing/cpi-caller/Cargo.toml
+    cargo build-sbf --manifest-path testing/settlement-impostor/Cargo.toml
 
 # Build everything: host-side workspace crates plus the on-chain programs.
 build: build-programs

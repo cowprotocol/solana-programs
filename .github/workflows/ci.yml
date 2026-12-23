@@ -73,10 +73,6 @@ jobs:
             package: settlement
             address-override: SETTLEMENT_PROGRAM_ID
             test-filter: pda::tests
-          - program: solver-authority
-            package: solver-authority
-            address-override: SETTLEMENT_PROGRAM_ID
-            test-filter: settlement::tests
     runs-on: ubuntu-latest
     env:
       PACKAGE: ${{ matrix.package }}

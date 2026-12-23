@@ -6085,6 +6085,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "test-settlement-impostor"
+version = "0.0.0"
+dependencies = [
+ "cow-settlement-interface 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
+ "pinocchio",
+]
+
+[[package]]
 name = "test-svm"
 version = "0.0.0"
 dependencies = [

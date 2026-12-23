@@ -7,12 +7,11 @@ use cow_solver_authority_interface::{
 };
 use pinocchio::{
     cpi::{invoke_signed, Seed, Signer},
-    error::ProgramError,
     instruction::{InstructionAccount, InstructionView},
     AccountView, Address, ProgramResult,
 };
 
-use crate::{processor::utils::auth::require_delegate, settlement::SETTLEMENT_PROGRAM_ID};
+use crate::processor::utils::auth::require_delegate;
 
 pub fn process_add_solver(
     program_id: &Address,
@@ -34,10 +33,6 @@ pub fn process_add_solver(
         return Err(SolverAuthorityError::DelegateCannotAddSolvers.into());
     }
 
-    if settlement_program.address() != &SETTLEMENT_PROGRAM_ID {
-        return Err(ProgramError::IncorrectProgramId);
-    }
-
     // The state PDA signs as the settlement program's solver authority. If
     // `state_pda` isn't the canonical state PDA, the runtime doesn't grant it
     // the signature and the call fails with `PrivilegeEscalation`.
@@ -46,9 +41,14 @@ pub fn process_add_solver(
     let bump = [bump];
     let signer_seeds = [Seed::from(base_seed), Seed::from(&bump)];
 
-    // `AddSolver` from the settlement program.
+    // `AddSolver` from the settlement program. Any program is accepted, so the
+    // same state PDA can be the solver authority of several settlement
+    // programs. Its signature carries over into whatever the called program
+    // calls in turn, though, so a delegate allowed to add solvers can do
+    // anything the solver authority can, such as removing solvers, by passing a
+    // program of its own.
     let instruction = InstructionView {
-        program_id: &SETTLEMENT_PROGRAM_ID,
+        program_id: settlement_program.address(),
         accounts: &[
             InstructionAccount::readonly_signer(state_pda.address()),
             InstructionAccount::writable_signer(payer.address()),
@@ -72,6 +72,7 @@ mod tests {
     use cow_solver_authority_interface::instruction::add_solver::fixtures::{
         add_solver_data, NUM_ACCOUNTS,
     };
+    use pinocchio::error::ProgramError;
     use test_fixtures::account_view::fake_sequential_accounts;
     use test_fixtures::key::pubkey_from_seed;
 

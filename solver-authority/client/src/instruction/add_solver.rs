@@ -5,8 +5,8 @@ use cow_solver_authority_interface::pda::{delegate::find_delegate_pda, state::fi
 use solana_instruction::Instruction;
 use solana_pubkey::Pubkey;
 
-/// Adds `solver` to the solver list of `settlement_program`, which must be the
-/// settlement program the solver authority program was built for. Signed by
+/// Adds `solver` to the solver list of `settlement_program`, any settlement
+/// program whose solver authority is the state PDA. Signed by
 /// `delegate`, which must be a delegate allowed to add solvers, and by `payer`,
 /// which funds the settlement state's growth.
 pub struct AddSolver {

@@ -32,9 +32,5 @@ solana-sdk.workspace = true
 test-fixtures.workspace = true
 test-svm.workspace = true
 
-[features]
-# Target the barn (staging) settlement program instead of the prod one.
-barn = []
-
 [lints]
 workspace = true

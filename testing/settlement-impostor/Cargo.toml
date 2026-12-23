@@ -1,0 +1,19 @@
+[package]
+name = "test-settlement-impostor"
+edition.workspace = true
+license.workspace = true
+readme.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+cow-settlement-interface.workspace = true
+pinocchio = { workspace = true, features = ["cpi"] }
+
+[lints]
+workspace = true

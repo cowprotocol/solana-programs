@@ -30,9 +30,10 @@ use crate::SolverAuthorityInstruction;
 /// settlement state and signs. `solver` is added to the settlement program's
 /// solver list; adding one already present fails.
 ///
-/// `settlement_state_pda` must be the settlement program's state PDA (see
-/// [`cow_settlement_interface::pda::state::find_state_pda`]) and
-/// `settlement_program` the settlement program this program was built for.
+/// `settlement_program` is the settlement program to add the solver to; any
+/// program is called, so it's up to the caller to pass a settlement program.
+/// `settlement_state_pda` must be its state PDA (see
+/// [`cow_settlement_interface::pda::state::find_state_pda`]).
 /// `state_pda` must be the state PDA (see
 /// [`crate::pda::state::find_state_pda`]) and `delegate_pda` the PDA of
 /// `delegate` (see [`crate::pda::delegate::find_delegate_pda`]).

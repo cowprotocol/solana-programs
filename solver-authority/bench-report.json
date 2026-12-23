@@ -7,10 +7,10 @@
     "transfer_authority/transfers_the_authority": 5
   },
   "compute_units": {
-    "add_delegate/adds_a_delegate": 3102,
-    "add_solver/adds_a_solver": 6085,
-    "initialize/happy_path_initializes_state_pda_with_expected_data": 4524,
-    "remove_delegate/removes_a_delegate": 254,
+    "add_delegate/adds_a_delegate": 3101,
+    "add_solver/adds_a_solver": 5909,
+    "initialize/happy_path_initializes_state_pda_with_expected_data": 4525,
+    "remove_delegate/removes_a_delegate": 253,
     "transfer_authority/transfers_the_authority": 155
   },
   "transaction_bytes": {

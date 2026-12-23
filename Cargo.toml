@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["test-cli", "settlement/client", "settlement/idl", "settlement/interface", "settlement/program", "solver-authority/client", "solver-authority/interface", "solver-authority/program", "testing/cpi-caller", "testing/fixtures", "testing/svm"]
+members = ["test-cli", "settlement/client", "settlement/idl", "settlement/interface", "settlement/program", "solver-authority/client", "solver-authority/interface", "solver-authority/program", "testing/cpi-caller", "testing/settlement-impostor", "testing/fixtures", "testing/svm"]
 
 [workspace.package]
 # Solana recommends edition 2021: https://solana.com/docs/programs/rust
