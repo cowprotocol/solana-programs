@@ -1,6 +1,8 @@
 //! Builder for the `AddSolver` instruction.
 
-use cow_settlement_interface::{pda::state::find_state_pda, Instruction, Pubkey};
+use cow_settlement_interface::pda::state::find_state_pda;
+use solana_instruction::Instruction;
+use solana_pubkey::Pubkey;
 
 /// Inserts `solver` into the state PDA's solver list. `authority` authorizes
 /// the change and must be the current solver authority; `payer` funds the

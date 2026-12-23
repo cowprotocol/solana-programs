@@ -3,8 +3,9 @@
 use cow_settlement_interface::{
     data::intent::{EncodedOrderIntent, OrderIntent},
     pda::{order::find_order_pda, state::find_state_pda},
-    Instruction, Pubkey,
 };
+use solana_instruction::Instruction;
+use solana_pubkey::Pubkey;
 
 /// Places `intent` as an order owned by the settlement state PDA, gated by the
 /// settlement-owned-order `authority`. `intent`'s owner must be the state PDA,

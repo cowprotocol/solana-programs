@@ -101,7 +101,8 @@ mod tests {
             arb_init_params, state_account_bytes,
         };
         use cow_settlement_interface::instruction::remove_solver::RemoveSolver;
-        use cow_settlement_interface::{Instruction, Pubkey};
+        use solana_instruction::Instruction;
+        use solana_pubkey::Pubkey;
         use test_fixtures::account_view::{fake_account, fake_account_owned_by, fake_signer};
         use test_fixtures::key::pubkey_from_seed;
 

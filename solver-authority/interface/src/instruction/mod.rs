@@ -19,10 +19,14 @@ pub mod transfer_authority;
 pub enum SolverAuthorityInstruction {
     /// Creates the singleton state PDA, recording the authority. Succeeds only
     /// once, and only when paid for by the hardcoded initializer.
-    Initialize = 0,
+    ///
+    /// Same discriminator as the settlement program's `Initialize`.
+    Initialize = 3,
     /// Transfers the authority to another account in a single step. Only the
     /// current authority may sign the transfer.
-    TransferAuthority = 1,
+    ///
+    /// Same discriminator as the settlement program's `TransferAuthority`.
+    TransferAuthority = 7,
 }
 
 impl SolverAuthorityInstruction {
@@ -146,8 +150,24 @@ mod tests {
     #[test]
     fn instruction_try_from_matches_initialize() {
         assert_eq!(
-            SolverAuthorityInstruction::try_from(0),
+            SolverAuthorityInstruction::try_from(3),
             Ok(SolverAuthorityInstruction::Initialize)
+        );
+    }
+
+    #[test]
+    fn initialize_discriminator_matches_settlement() {
+        assert_eq!(
+            SolverAuthorityInstruction::Initialize.discriminator(),
+            cow_settlement_interface::SettlementInstruction::Initialize.discriminator(),
+        );
+    }
+
+    #[test]
+    fn transfer_authority_discriminator_matches_settlement() {
+        assert_eq!(
+            SolverAuthorityInstruction::TransferAuthority.discriminator(),
+            cow_settlement_interface::SettlementInstruction::TransferAuthority.discriminator(),
         );
     }
 }

@@ -4,7 +4,6 @@ use cow_settlement_client::{
     cow_settlement_interface::{
         data::intent::{Asset, OrderIntent},
         pda::buffer::find_buffer_pda,
-        Pubkey,
     },
     instruction::{
         BeginSettle, CreateBuffers, FinalizeSettle, FinalizedIntent, InitializedIntent, Pull,
@@ -13,6 +12,7 @@ use cow_settlement_client::{
     pda::order::DecodedOrderAccount,
 };
 use solana_instruction::Instruction;
+use solana_pubkey::Pubkey;
 use solana_rpc_client::{api::config::RpcTransactionConfig, rpc_client::RpcClient};
 use solana_sdk::signature::Signature;
 use std::collections::{HashMap, HashSet};

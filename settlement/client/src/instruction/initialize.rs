@@ -1,9 +1,8 @@
 //! Builder for the `Initialize` instruction.
 
-use cow_settlement_interface::{
-    pda::{buffer::find_native_sol_buffer_pda, state::find_state_pda},
-    Instruction, Pubkey,
-};
+use cow_settlement_interface::pda::{buffer::find_native_sol_buffer_pda, state::find_state_pda};
+use solana_instruction::Instruction;
+use solana_pubkey::Pubkey;
 
 pub struct Initialize {
     pub program_id: Pubkey,
