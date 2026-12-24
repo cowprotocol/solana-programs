@@ -1015,6 +1015,7 @@ dependencies = [
  "borsh",
  "clap",
  "cow-settlement-client 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
+ "cow-solver-authority-client",
  "num-derive",
  "num-traits",
  "proptest",

@@ -26,6 +26,8 @@ anyhow.workspace = true
 borsh.workspace = true
 clap.workspace = true
 cow-settlement-client = { workspace = true, features = ["cli"] }
+# Local until its first release; blocks publishing this crate until then.
+cow-solver-authority-client = { path = "../solver-authority/client", version = "0.1.0" }
 num-derive.workspace = true
 num-traits.workspace = true
 solana-account-info.workspace = true
