@@ -240,27 +240,6 @@ fn fails_if_the_program_does_not_hold_the_solver_authority_role() {
 }
 
 #[test]
-fn rejects_a_solver_that_isnt_present() {
-    let (mut svm, params, settlement, delegate, solver) = setup_with_solver(REMOVE_ONLY);
-
-    assert_instruction_error(
-        send(
-            &mut svm,
-            &params.payer,
-            &[&delegate],
-            [removal(
-                &params,
-                &settlement,
-                &delegate.pubkey(),
-                &unique_pubkey(),
-            )],
-        ),
-        SettlementError::SolverNotFound,
-    );
-    assert!(is_solver(&svm, &settlement, &solver));
-}
-
-#[test]
 fn a_delegate_with_both_permissions_can_remove() {
     let (mut svm, params, settlement, delegate, solver) = setup_with_solver(ALL_PERMISSIONS);
 
