@@ -42,40 +42,32 @@ build-verified env: (require-env env) install-solana-verify
     feature_arg=$({{just_executable()}} feature-args {{env}})
     {{solana_verify}} build --library-name {{library_name}} -- ${feature_arg:+"$feature_arg"}
 
-# Write the verified build for each of `release_envs` into the interface crate, when cutting a release.
-release-binaries: install-solana-verify
+# Write the verified build for each of `release_envs` into the interface crate, built from the program checked out at `source` (default: this checkout).
+release-binaries source=justfile_directory(): install-solana-verify
     #!/usr/bin/env bash
     set -euo pipefail
-    cd "{{justfile_directory()}}"
-    mkdir -p "{{interface}}/program-binary"
-    for env in {{release_envs}}; do
-        {{just_executable()}} --justfile "{{justfile()}}" require-env "$env"
-        feature_arg=$({{just_executable()}} feature-args "$env")
-        {{solana_verify}} build --library-name {{library_name}} -- ${feature_arg:+"$feature_arg"}
-        cp "target/deploy/{{library_name}}.so" "{{interface}}/program-binary/{{library_name}}-$env.so"
-    done
-
-# Fail unless the interface crate's binaries are the verified builds of the program checked out at `source` (default: this checkout).
-check-release-binaries source=justfile_directory(): install-solana-verify
-    #!/usr/bin/env bash
-    set -euo pipefail
-    root="{{justfile_directory()}}"
+    binaries="{{justfile_directory()}}/{{interface}}/program-binary"
+    mkdir -p "$binaries"
     # A relative `source` is relative to where `just` was invoked.
-    source_dir="{{join(invocation_directory(), source)}}"
-    cd "$source_dir"
+    cd "{{join(invocation_directory(), source)}}"
     for env in {{release_envs}}; do
         {{just_executable()}} --justfile "{{justfile()}}" require-env "$env"
         feature_arg=$({{just_executable()}} --justfile "{{justfile()}}" feature-args "$env")
         {{solana_verify}} build --library-name {{library_name}} -- ${feature_arg:+"$feature_arg"}
-        committed="$root/{{interface}}/program-binary/{{library_name}}-$env.so"
-        built_hash=$({{solana_verify}} get-executable-hash "target/deploy/{{library_name}}.so" | tail -n1)
-        committed_hash=$({{solana_verify}} get-executable-hash "$committed" | tail -n1)
-        if [ "$built_hash" != "$committed_hash" ]; then
-            echo "$committed ($committed_hash) isn't the verified $env build of $source_dir ($built_hash): run \`just {{module_path()}}::release-binaries\` there" >&2
-            exit 1
-        fi
-        echo "$env: $committed_hash"
+        cp "target/deploy/{{library_name}}.so" "$binaries/{{library_name}}-$env.so"
     done
+
+# Fail unless the interface crate's committed binaries are the verified builds of the program checked out at `source` (default: this checkout). Overwrites them with those builds.
+check-release-binaries source=justfile_directory(): (release-binaries source)
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd "{{justfile_directory()}}"
+    changes=$(git status --porcelain -- "{{interface}}/program-binary")
+    if [ -n "$changes" ]; then
+        echo "the committed binaries aren't the verified builds of {{source}}:" >&2
+        echo "$changes" >&2
+        exit 1
+    fi
 
 # Register the on-chain verification for an already-deployed program.
 verify env programid keypair commit_hash="": (require-env env) install-solana-verify
