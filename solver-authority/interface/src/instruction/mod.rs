@@ -9,6 +9,7 @@ use solana_program_error::ProgramError;
 
 pub mod add_delegate;
 pub mod initialize;
+pub mod remove_delegate;
 pub mod transfer_authority;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, num_enum::TryFromPrimitive)]
@@ -34,6 +35,9 @@ pub enum SolverAuthorityInstruction {
     /// Instructions the settlement program doesn't have start at 32, clear of
     /// the settlement program's discriminators with room for it to grow.
     AddDelegate = 32,
+    /// Closes a delegate's PDA, sending its rent to a recipient. Only the
+    /// authority may sign it.
+    RemoveDelegate = 33,
 }
 
 impl SolverAuthorityInstruction {

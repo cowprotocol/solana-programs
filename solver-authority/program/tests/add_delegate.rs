@@ -20,13 +20,13 @@ use test_svm::util::{
     account::{assert_rent_exempt, create_account},
     instruction::strip_signer,
     keys::{unique_keypair, unique_pubkey},
-    transaction::assert_instruction_error,
+    transaction::{assert_instruction_error, send},
 };
 
 use crate::common::{
     benchmark::{send_transaction_metered, BenchLabel},
     delegate::{add_delegate, add_delegate_tx, ADD_ONLY},
-    setup_init, signed_tx, InitializedParams,
+    setup_init, InitializedParams,
 };
 
 mod common;
@@ -118,9 +118,8 @@ fn rejects_a_signer_other_than_the_authority() {
         delegate,
         permissions: ADD_ONLY,
     };
-    let tx = signed_tx(&svm, &params.payer, &impostor, ix);
     assert_instruction_error(
-        svm.send_transaction(tx).map_err(|meta| meta.err),
+        send(&mut svm, &params.payer, &[&impostor], [ix]),
         InstructionError::IncorrectAuthority,
     );
     let (delegate_pda, _) = find_delegate_pda(&params.program_id, &delegate);
@@ -140,10 +139,9 @@ fn authority_must_sign_the_transaction() {
     }
     .into();
     strip_signer(&mut ix, &params.authority.pubkey());
-    let tx = signed_tx(&svm, &params.payer, &params.payer, ix);
 
     assert_instruction_error(
-        svm.send_transaction(tx).map_err(|meta| meta.err),
+        send(&mut svm, &params.payer, &[], [ix]),
         InstructionError::MissingRequiredSignature,
     );
 }
@@ -162,12 +160,11 @@ fn rejects_the_pda_of_another_delegate() {
         delegate: unique_pubkey(),
         permissions: ADD_ONLY,
     };
-    let tx = signed_tx(&svm, &params.payer, &params.authority, ix);
 
     // The runtime grants the PDA signature only for the address the seeds
     // derive, so `CreateAccount` fails for any other address.
     assert_instruction_error(
-        svm.send_transaction(tx).map_err(|meta| meta.err),
+        send(&mut svm, &params.payer, &[&params.authority], [ix]),
         InstructionError::PrivilegeEscalation,
     );
     assert!(svm.get_account(&other_delegate_pda).is_none());
@@ -188,10 +185,9 @@ fn rejects_invalid_permissions() {
     // Data: discriminator, can_add, can_remove. A permission byte is 0 or 1.
     const CAN_ADD_OFFSET: usize = 1;
     ix.data[CAN_ADD_OFFSET] = 0x02;
-    let tx = signed_tx(&svm, &params.payer, &params.authority, ix);
 
     assert_instruction_error(
-        svm.send_transaction(tx).map_err(|meta| meta.err),
+        send(&mut svm, &params.payer, &[&params.authority], [ix]),
         InstructionError::InvalidInstructionData,
     );
 }
@@ -216,11 +212,7 @@ fn add_with_state_at(
         delegate,
         permissions: ADD_ONLY,
     };
-    let tx = signed_tx(svm, &params.payer, authority, ix);
-    let result = svm
-        .send_transaction(tx)
-        .map(|_| ())
-        .map_err(|meta| meta.err);
+    let result = send(svm, &params.payer, &[authority], [ix]).map(|_| ());
     (delegate_pda, result)
 }
 

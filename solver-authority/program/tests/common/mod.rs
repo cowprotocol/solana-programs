@@ -51,22 +51,6 @@ pub fn initializer_tx(svm: &LiteSVM, ix: impl Into<Instruction>) -> Transaction 
     Transaction::new_unsigned(message)
 }
 
-/// Sign `ix` with `fee_payer` as the transaction fee payer and `signer` as the
-/// keypair filling the instruction's signer slot.
-pub fn signed_tx(
-    svm: &LiteSVM,
-    fee_payer: &Keypair,
-    signer: &Keypair,
-    ix: impl Into<Instruction>,
-) -> Transaction {
-    Transaction::new_signed_with_payer(
-        &[ix.into()],
-        Some(&fee_payer.pubkey()),
-        &[fee_payer, signer],
-        svm.latest_blockhash(),
-    )
-}
-
 /// A program initialized by [`setup_init`], with the authority held as a
 /// keypair the test can sign with.
 pub struct InitializedParams {

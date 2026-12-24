@@ -17,7 +17,7 @@ use test_fixtures::pda;
 use test_svm::util::{
     account::{assert_rent_exempt, lamports},
     keys::unique_pubkey,
-    transaction::{assert_instruction_error, assert_rejected_as_noncanonical_pda},
+    transaction::{assert_instruction_error, assert_rejected_as_noncanonical_pda, send},
 };
 
 mod common;
@@ -129,10 +129,9 @@ fn rejects_a_payer_other_than_the_initializer() {
         payer: payer.pubkey(),
         authority: unique_pubkey(),
     };
-    let tx = common::signed_tx(&svm, &payer, &payer, ix);
 
     assert_instruction_error(
-        svm.send_transaction(tx).map_err(|meta| meta.err),
+        send(&mut svm, &payer, &[], [ix]),
         InstructionError::MissingRequiredSignature,
     );
     assert!(svm.get_account(&find_state_pda(&program_id).0).is_none());
@@ -149,10 +148,9 @@ fn rejects_the_initializer_as_a_nonsigner() {
     }
     .into();
     ix.accounts[0].is_signer = false;
-    let tx = common::signed_tx(&svm, &payer, &payer, ix);
 
     assert_instruction_error(
-        svm.send_transaction(tx).map_err(|meta| meta.err),
+        send(&mut svm, &payer, &[], [ix]),
         InstructionError::MissingRequiredSignature,
     );
     assert!(svm.get_account(&find_state_pda(&program_id).0).is_none());

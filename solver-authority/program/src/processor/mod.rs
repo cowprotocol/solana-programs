@@ -2,11 +2,13 @@
 
 mod add_delegate;
 mod initialize;
+mod remove_delegate;
 mod transfer_authority;
 mod utils;
 
 use add_delegate::process_add_delegate;
 use initialize::process_initialize;
+use remove_delegate::process_remove_delegate;
 use transfer_authority::process_transfer_authority;
 
 use cow_solver_authority_interface::{recover_discriminator, SolverAuthorityInstruction};
@@ -27,6 +29,9 @@ pub fn process_instruction(
         }
         SolverAuthorityInstruction::AddDelegate => {
             process_add_delegate(program_id, accounts, instruction_data)
+        }
+        SolverAuthorityInstruction::RemoveDelegate => {
+            process_remove_delegate(program_id, accounts, instruction_data)
         }
     }
 }
