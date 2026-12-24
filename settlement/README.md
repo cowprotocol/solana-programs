@@ -42,6 +42,9 @@ The program bakes in the address it will be deployed at, chosen at build time, s
 just settlement::build-verified "$ENV"
 ```
 
+To build another checkout of the repository instead, for example a release, pass its path as a second argument.
+The binary is written to that checkout's `target/deploy/`.
+
 Verified builds are only available for the committed `prod` and `barn` addresses, since one can't pass build flags to a verified build process.
 
 ## How to deploy

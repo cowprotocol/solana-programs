@@ -28,8 +28,8 @@ use crate::SolverAuthorityInstruction;
 /// show it alongside the other accounts. The program only uses its address.
 ///
 /// Wire format: `[discriminator=32, can_add, can_remove]`, 3 bytes. Each
-/// permission byte is 1 (granted) or 0 (denied), and at least one must be
-/// granted; any other permission bytes fail with `InvalidInstructionData`.
+/// permission byte is 1 (granted) or 0 (denied); any other permission byte
+/// fails with `InvalidInstructionData`.
 /// Required accounts: `[authority (S), payer (W,S), state_pda (R),
 /// delegate_pda (W), delegate (R), system_program (R)]`. The system program
 /// must be available for the `CreateAccount` CPI but doesn't need to sit at
@@ -108,13 +108,13 @@ impl<'a, A> InstructionInputParsing<'a, A> for AddDelegateInput<'a, A> {
 #[cfg(any(test, feature = "test-fixtures"))]
 pub mod fixtures {
     use super::{AddDelegate, Instruction, Pubkey};
-    use crate::data::delegate::fixtures::ALL_PERMISSIONS;
+    use crate::data::delegate::fixtures::NO_PERMISSIONS;
 
     /// Number of accounts `AddDelegate` expects: authority, payer, state PDA,
     /// delegate PDA, delegate, system program.
     pub const NUM_ACCOUNTS: usize = 6;
 
-    /// `AddDelegate` instruction data with placeholder addresses and full
+    /// `AddDelegate` instruction data with placeholder addresses and no
     /// permissions, for failure cases where the actual values don't matter.
     pub fn add_delegate_data() -> Vec<u8> {
         let zero = Pubkey::new_from_array([0; 32]);
@@ -125,7 +125,7 @@ pub mod fixtures {
             state_pda: zero,
             delegate_pda: zero,
             delegate: zero,
-            permissions: ALL_PERMISSIONS,
+            permissions: NO_PERMISSIONS,
         })
         .data
     }
@@ -193,10 +193,25 @@ mod tests {
     }
 
     #[test]
+    fn add_delegate_input_parses_every_permission_set() {
+        let accounts = fake_sequential_accounts::<NUM_ACCOUNTS>();
+        for (can_add, can_remove) in [(false, false), (true, false), (false, true), (true, true)] {
+            let permissions = Permissions {
+                can_add,
+                can_remove,
+            };
+            // Discriminator (AddDelegate = 32), then the permissions.
+            let data = [0x20, u8::from(can_add), u8::from(can_remove)];
+            let input = AddDelegateInput::parse(&data, &accounts).expect("parse should succeed");
+            assert_eq!(input.permissions, permissions);
+        }
+    }
+
+    #[test]
     fn add_delegate_input_rejects_invalid_permissions() {
         let accounts = fake_sequential_accounts::<NUM_ACCOUNTS>();
         // Discriminator (AddDelegate = 32), then the permissions.
-        for data in [[0x20, 0x00, 0x00], [0x20, 0x02, 0x01], [0x20, 0x01, 0x02]] {
+        for data in [[0x20, 0x02, 0x01], [0x20, 0x01, 0x02]] {
             assert_eq!(
                 AddDelegateInput::parse(&data, &accounts).err(),
                 Some(ProgramError::InvalidInstructionData),

@@ -2,7 +2,7 @@ use cow_settlement_interface::SettlementError;
 use cow_solver_authority::settlement::SETTLEMENT_PROGRAM_ID;
 use cow_solver_authority_client::cow_solver_authority_interface::{
     data::delegate::{
-        fixtures::{ADD_ONLY, ALL_PERMISSIONS, REMOVE_ONLY},
+        fixtures::{ADD_ONLY, ALL_PERMISSIONS, NO_PERMISSIONS, REMOVE_ONLY},
         Permissions,
     },
     instruction::remove_solver::RemoveSolver as RemoveSolverRaw,
@@ -104,18 +104,20 @@ fn removes_a_solver() {
 
 #[test]
 fn rejects_a_delegate_that_cannot_remove() {
-    let (mut svm, params, settlement, delegate, solver) = setup_with_solver(ADD_ONLY);
+    for permissions in [NO_PERMISSIONS, ADD_ONLY] {
+        let (mut svm, params, settlement, delegate, solver) = setup_with_solver(permissions);
 
-    assert_instruction_error(
-        send(
-            &mut svm,
-            &params.payer,
-            &[&delegate],
-            [removal(&params, &settlement, &delegate.pubkey(), &solver)],
-        ),
-        SolverAuthorityError::DelegateCannotRemoveSolvers,
-    );
-    assert!(is_solver(&svm, &settlement, &solver));
+        assert_instruction_error(
+            send(
+                &mut svm,
+                &params.payer,
+                &[&delegate],
+                [removal(&params, &settlement, &delegate.pubkey(), &solver)],
+            ),
+            SolverAuthorityError::DelegateCannotRemoveSolvers,
+        );
+        assert!(is_solver(&svm, &settlement, &solver));
+    }
 }
 
 #[test]

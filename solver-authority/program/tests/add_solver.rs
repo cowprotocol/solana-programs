@@ -1,7 +1,7 @@
 use cow_settlement_interface::SettlementError;
 use cow_solver_authority::settlement::SETTLEMENT_PROGRAM_ID;
 use cow_solver_authority_client::cow_solver_authority_interface::{
-    data::delegate::fixtures::{ADD_ONLY, ALL_PERMISSIONS, REMOVE_ONLY},
+    data::delegate::fixtures::{ADD_ONLY, ALL_PERMISSIONS, NO_PERMISSIONS, REMOVE_ONLY},
     instruction::add_solver::{AddSolver as AddSolverRaw, SYSTEM_PROGRAM_ID},
     pda::delegate::find_delegate_pda,
     SolverAuthorityError,
@@ -69,18 +69,20 @@ fn adds_a_solver() {
 
 #[test]
 fn rejects_a_delegate_that_cannot_add() {
-    let (mut svm, params, settlement, delegate) = setup_with_delegate(REMOVE_ONLY);
-    let solver = unique_pubkey();
+    for permissions in [NO_PERMISSIONS, REMOVE_ONLY] {
+        let (mut svm, params, settlement, delegate) = setup_with_delegate(permissions);
+        let solver = unique_pubkey();
 
-    assert_instruction_error(
-        send(
-            &mut svm,
-            &params.payer,
-            &[&delegate],
-            [addition(&params, &settlement, &delegate.pubkey(), &solver)],
-        ),
-        SolverAuthorityError::DelegateCannotAddSolvers,
-    );
+        assert_instruction_error(
+            send(
+                &mut svm,
+                &params.payer,
+                &[&delegate],
+                [addition(&params, &settlement, &delegate.pubkey(), &solver)],
+            ),
+            SolverAuthorityError::DelegateCannotAddSolvers,
+        );
+    }
 }
 
 #[test]

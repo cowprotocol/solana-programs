@@ -8,11 +8,11 @@
     "transfer_authority/transfers_the_authority": 5
   },
   "compute_units": {
-    "add_delegate/adds_a_delegate": 3101,
-    "add_solver/adds_a_solver": 5958,
+    "add_delegate/adds_a_delegate": 3103,
+    "add_solver/adds_a_solver": 5963,
     "initialize/happy_path_initializes_state_pda_with_expected_data": 4526,
-    "remove_delegate/removes_a_delegate": 252,
-    "remove_solver/removes_a_solver": 4764,
+    "remove_delegate/removes_a_delegate": 258,
+    "remove_solver/removes_a_solver": 4768,
     "transfer_authority/transfers_the_authority": 156
   },
   "transaction_bytes": {
