@@ -138,6 +138,30 @@ pub mod fixtures {
         bytes
     }
 
+    /// Delegate permissions granting nothing.
+    pub const NO_PERMISSIONS: Permissions = Permissions {
+        can_add: false,
+        can_remove: false,
+    };
+
+    /// Delegate permissions granting only `can_add`.
+    pub const ADD_ONLY: Permissions = Permissions {
+        can_add: true,
+        can_remove: false,
+    };
+
+    /// Delegate permissions granting only `can_remove`.
+    pub const REMOVE_ONLY: Permissions = Permissions {
+        can_add: false,
+        can_remove: true,
+    };
+
+    /// Delegate permissions granting both `can_add` and `can_remove`.
+    pub const ALL_PERMISSIONS: Permissions = Permissions {
+        can_add: true,
+        can_remove: true,
+    };
+
     /// Any [`Permissions`].
     pub fn arb_permissions() -> impl Strategy<Value = Permissions> {
         (any::<bool>(), any::<bool>()).prop_map(|(can_add, can_remove)| Permissions {
@@ -157,14 +181,10 @@ pub mod fixtures {
 
 #[cfg(test)]
 mod tests {
+    use super::fixtures::ADD_ONLY;
     use super::*;
     use proptest::prelude::*;
     use test_fixtures::key::pubkey_from_seed;
-
-    const ADD_ONLY: Permissions = Permissions {
-        can_add: true,
-        can_remove: false,
-    };
 
     /// A valid delegate account, for tests where its content doesn't matter.
     fn sample_delegate_bytes() -> [u8; WIDTH_DELEGATE] {

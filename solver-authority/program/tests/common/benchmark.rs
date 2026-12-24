@@ -27,6 +27,7 @@ pub enum BenchLabel {
     TransferAuthority,
     AddDelegate,
     RemoveDelegate,
+    AddSolver,
 }
 
 impl fmt::Display for BenchLabel {
@@ -36,6 +37,7 @@ impl fmt::Display for BenchLabel {
             Self::TransferAuthority => "transfer_authority",
             Self::AddDelegate => "add_delegate",
             Self::RemoveDelegate => "remove_delegate",
+            Self::AddSolver => "add_solver",
         })
     }
 }

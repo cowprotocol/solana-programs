@@ -7,6 +7,7 @@
 
 pub mod benchmark;
 pub mod delegate;
+pub mod settlement;
 
 use cow_solver_authority_client::instruction::Initialize;
 use cow_solver_authority_interface::{

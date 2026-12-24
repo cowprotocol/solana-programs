@@ -45,6 +45,7 @@ serde_json = { version = "1", features = ["preserve_order"] }
 # crates: tools built on it keep working against the live program while the
 # code in `settlement/` moves ahead of it.
 cow-settlement-client = "=0.5.4"
+cow-settlement-interface = "=0.5.4"
 solana-account-info = "3"
 solana-account-view = "2"
 # Held below 2.7 on purpose. solana-address 2.7 switched to wincode 0.6, but the

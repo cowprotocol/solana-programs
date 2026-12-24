@@ -1,6 +1,9 @@
 use cow_solver_authority_client::cow_solver_authority_interface::{
     data::{
-        delegate::Permissions,
+        delegate::{
+            fixtures::{ADD_ONLY, ALL_PERMISSIONS, NO_PERMISSIONS},
+            Permissions,
+        },
         state::{fixtures::state_account_bytes, StateInitArgs},
     },
     instruction::add_delegate::AddDelegate as AddDelegateRaw,
@@ -25,7 +28,7 @@ use test_svm::util::{
 
 use crate::common::{
     benchmark::{send_transaction_metered, BenchLabel},
-    delegate::{add_delegate, add_delegate_tx, ADD_ONLY},
+    delegate::{add_delegate, add_delegate_tx},
     setup_init, InitializedParams,
 };
 
@@ -49,10 +52,7 @@ fn read_delegate_account(
 fn adds_a_delegate() {
     let (mut svm, params) = setup_init();
     let delegate = unique_pubkey();
-    let permissions = Permissions {
-        can_add: true,
-        can_remove: true,
-    };
+    let permissions = ALL_PERMISSIONS;
 
     let tx = add_delegate_tx(&svm, &params, &delegate, permissions.clone());
     send_transaction_metered(&mut svm, tx, BenchLabel::AddDelegate)
@@ -74,16 +74,12 @@ fn adds_a_delegate() {
 fn adds_a_delegate_with_no_permissions() {
     let (mut svm, params) = setup_init();
     let delegate = unique_pubkey();
-    let no_permissions = Permissions {
-        can_add: false,
-        can_remove: false,
-    };
 
-    add_delegate(&mut svm, &params, &delegate, no_permissions.clone())
+    add_delegate(&mut svm, &params, &delegate, NO_PERMISSIONS)
         .expect("adding a delegate should succeed");
 
     let (_, decoded) = read_delegate_account(&svm, &params, &delegate);
-    assert_eq!(decoded.permissions, no_permissions);
+    assert_eq!(decoded.permissions, NO_PERMISSIONS);
 }
 
 #[test]

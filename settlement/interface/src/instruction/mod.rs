@@ -80,7 +80,7 @@ pub enum SettlementInstruction {
 }
 
 impl SettlementInstruction {
-    pub fn discriminator(self) -> u8 {
+    pub const fn discriminator(self) -> u8 {
         self as u8
     }
 

@@ -6,11 +6,13 @@
 //! by the function, making it more suitable for off-chain use.
 
 pub mod add_delegate;
+pub mod add_solver;
 pub mod initialize;
 pub mod remove_delegate;
 pub mod transfer_authority;
 
 pub use add_delegate::AddDelegate;
+pub use add_solver::AddSolver;
 pub use initialize::Initialize;
 pub use remove_delegate::RemoveDelegate;
 pub use transfer_authority::TransferAuthority;

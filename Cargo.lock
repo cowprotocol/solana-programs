@@ -982,6 +982,7 @@ dependencies = [
 name = "cow-solver-authority-client"
 version = "0.1.0"
 dependencies = [
+ "cow-settlement-interface 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
  "cow-solver-authority-interface",
  "solana-instruction",
  "solana-program-error",
@@ -994,11 +995,12 @@ name = "cow-solver-authority-interface"
 version = "0.1.0"
 dependencies = [
  "arrayref",
- "cow-settlement-interface 0.5.4",
+ "cow-settlement-interface 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
  "num_enum",
  "proptest",
  "solana-account-view",
  "solana-instruction",
+ "solana-instruction-error",
  "solana-program-error",
  "solana-pubkey 4.2.1",
  "solana-system-interface 3.2.0",
@@ -5625,6 +5627,8 @@ dependencies = [
 name = "solver-authority"
 version = "0.1.0"
 dependencies = [
+ "cow-settlement-client 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
+ "cow-settlement-interface 0.5.4 (registry+https://github.com/rust-lang/crates.io-index)",
  "cow-solver-authority-client",
  "cow-solver-authority-interface",
  "litesvm",
