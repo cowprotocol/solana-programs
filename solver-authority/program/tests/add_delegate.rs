@@ -1,7 +1,7 @@
 use cow_solver_authority_client::cow_solver_authority_interface::{
     data::{
         delegate::{
-            fixtures::{ADD_ONLY, ALL_PERMISSIONS},
+            fixtures::{ADD_ONLY, ALL_PERMISSIONS, NO_PERMISSIONS},
             Permissions,
         },
         state::{fixtures::state_account_bytes, StateInitArgs},
@@ -68,6 +68,18 @@ fn adds_a_delegate() {
     );
     assert_eq!(account.owner, params.program_id);
     assert_rent_exempt(&svm, &account);
+}
+
+#[test]
+fn adds_a_delegate_with_no_permissions() {
+    let (mut svm, params) = setup_init();
+    let delegate = unique_pubkey();
+
+    add_delegate(&mut svm, &params, &delegate, NO_PERMISSIONS)
+        .expect("adding a delegate should succeed");
+
+    let (_, decoded) = read_delegate_account(&svm, &params, &delegate);
+    assert_eq!(decoded.permissions, NO_PERMISSIONS);
 }
 
 #[test]
@@ -158,16 +170,17 @@ fn rejects_the_pda_of_another_delegate() {
 fn rejects_invalid_permissions() {
     let (mut svm, params) = setup_init();
 
-    let ix = AddDelegate {
+    let mut ix: Instruction = AddDelegate {
         program_id: params.program_id,
         authority: params.authority.pubkey(),
         payer: params.payer.pubkey(),
         delegate: unique_pubkey(),
-        permissions: Permissions {
-            can_add: false,
-            can_remove: false,
-        },
-    };
+        permissions: ADD_ONLY,
+    }
+    .into();
+    // Data: discriminator, can_add, can_remove. A permission byte is 0 or 1.
+    const CAN_ADD_OFFSET: usize = 1;
+    ix.data[CAN_ADD_OFFSET] = 0x02;
 
     assert_instruction_error(
         send(&mut svm, &params.payer, &[&params.authority], [ix]),

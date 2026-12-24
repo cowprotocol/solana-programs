@@ -29,17 +29,6 @@ for-each-module recipe modules:
         {{ just_executable() }} "$module::{{ recipe }}"
     done
 
-# Check `name`'s interface binaries against the release checked out at `source`, if `name` is one of `programs`.
-check-release-binaries name source:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    # A relative `source` is relative to where `just` was invoked.
-    source_dir="{{ join(invocation_directory(), source) }}"
-    case " {{ programs }} " in
-        *" {{ name }} "*) {{ just_executable() }} "{{ name }}::check-release-binaries" "$source_dir" ;;
-        *) echo "{{ name }} isn't a program, nothing to check" ;;
-    esac
-
 # Build the on-chain programs (.so) for Solana prod.
 build-programs: (for-all-programs "build")
 

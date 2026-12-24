@@ -1,7 +1,7 @@
 use cow_solver_authority_client::cow_solver_authority_interface::{
     data::{
         delegate::{
-            fixtures::{delegate_account_bytes, ADD_ONLY},
+            fixtures::{delegate_account_bytes, ADD_ONLY, NO_PERMISSIONS},
             DelegateAccount, Permissions,
         },
         state::{fixtures::state_account_bytes, StateInitArgs},
@@ -64,6 +64,19 @@ fn removes_a_delegate() {
 
     assert!(svm.get_account(&delegate_pda).is_none());
     assert_eq!(lamports(&svm, &rent_recipient), rent);
+}
+
+#[test]
+fn removes_a_delegate_with_no_permissions() {
+    let (mut svm, params) = setup_init();
+    let delegate = unique_pubkey();
+    add_delegate(&mut svm, &params, &delegate, NO_PERMISSIONS).expect("adding should succeed");
+    let ix = removal(&params, &delegate);
+    let delegate_pda = ix.delegate_pda;
+
+    send(&mut svm, &params.payer, &[&params.authority], [ix]).expect("removing should succeed");
+
+    assert!(svm.get_account(&delegate_pda).is_none());
 }
 
 #[test]
