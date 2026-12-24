@@ -8,6 +8,7 @@
 use solana_program_error::ProgramError;
 
 pub mod initialize;
+pub mod transfer_authority;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, num_enum::TryFromPrimitive)]
 #[repr(u8)]
@@ -21,6 +22,11 @@ pub enum SolverAuthorityInstruction {
     ///
     /// Same discriminator as the settlement program's `Initialize`.
     Initialize = 3,
+    /// Transfers the authority to another account in a single step. Only the
+    /// current authority may sign the transfer.
+    ///
+    /// Same discriminator as the settlement program's `TransferAuthority`.
+    TransferAuthority = 7,
 }
 
 impl SolverAuthorityInstruction {
@@ -93,10 +99,12 @@ mod tests {
             }
         }
 
-        // There's a single instruction, so any other byte is a different
-        // (unknown) discriminator.
+        let mut data = [0; 42];
+        let different_discriminator = SolverAuthorityInstruction::TransferAuthority;
+        assert_ne!(TestInputParsing::DISCRIMINATOR, different_discriminator);
+        data[0] = different_discriminator.discriminator();
         assert_eq!(
-            TestInputParsing::parse(&[42], &[]).err(),
+            TestInputParsing::parse(&data, &[]).err(),
             Some(ProgramError::InvalidInstructionData),
         );
     }
@@ -152,6 +160,14 @@ mod tests {
         assert_eq!(
             SolverAuthorityInstruction::Initialize.discriminator(),
             cow_settlement_interface::SettlementInstruction::Initialize.discriminator(),
+        );
+    }
+
+    #[test]
+    fn transfer_authority_discriminator_matches_settlement() {
+        assert_eq!(
+            SolverAuthorityInstruction::TransferAuthority.discriminator(),
+            cow_settlement_interface::SettlementInstruction::TransferAuthority.discriminator(),
         );
     }
 }

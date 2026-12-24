@@ -24,12 +24,14 @@ pub fn send_transaction_metered(
 #[derive(Debug, Clone, Copy)]
 pub enum BenchLabel {
     Initialize,
+    TransferAuthority,
 }
 
 impl fmt::Display for BenchLabel {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Self::Initialize => "initialize",
+            Self::TransferAuthority => "transfer_authority",
         })
     }
 }

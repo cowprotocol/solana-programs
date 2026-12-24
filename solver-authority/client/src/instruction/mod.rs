@@ -6,5 +6,7 @@
 //! by the function, making it more suitable for off-chain use.
 
 pub mod initialize;
+pub mod transfer_authority;
 
 pub use initialize::Initialize;
+pub use transfer_authority::TransferAuthority;
