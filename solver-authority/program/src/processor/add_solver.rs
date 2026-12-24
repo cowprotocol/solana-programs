@@ -2,17 +2,11 @@
 
 use cow_solver_authority_interface::{
     instruction::{add_solver::AddSolverInput, InstructionInputParsing},
-    pda::state::STATE_PDA_SEEDS,
     SolverAuthorityError,
 };
-use pinocchio::{
-    cpi::{invoke_signed, Seed, Signer},
-    error::ProgramError,
-    instruction::{InstructionAccount, InstructionView},
-    AccountView, Address, ProgramResult,
-};
+use pinocchio::{instruction::InstructionAccount, AccountView, Address, ProgramResult};
 
-use crate::{processor::utils::auth::require_delegate, settlement::SETTLEMENT_PROGRAM_ID};
+use crate::processor::utils::{auth::require_delegate, settlement::invoke_as_solver_authority};
 
 pub fn process_add_solver(
     program_id: &Address,
@@ -34,35 +28,19 @@ pub fn process_add_solver(
         return Err(SolverAuthorityError::DelegateCannotAddSolvers.into());
     }
 
-    if settlement_program.address() != &SETTLEMENT_PROGRAM_ID {
-        return Err(ProgramError::IncorrectProgramId);
-    }
-
-    // The state PDA signs as the settlement program's solver authority. If
-    // `state_pda` isn't the canonical state PDA, the runtime doesn't grant it
-    // the signature and the call fails with `PrivilegeEscalation`.
-    let (_, bump) = Address::find_program_address(&STATE_PDA_SEEDS, program_id);
-    let [base_seed] = STATE_PDA_SEEDS;
-    let bump = [bump];
-    let signer_seeds = [Seed::from(base_seed), Seed::from(&bump)];
-
-    // `AddSolver` from the settlement program.
-    let instruction = InstructionView {
-        program_id: &SETTLEMENT_PROGRAM_ID,
-        accounts: &[
+    // `AddSolver` from the settlement program. We reuse the instruction data
+    // instead of parsing and rebuilding for CU efficiency.
+    invoke_as_solver_authority(
+        program_id,
+        settlement_program,
+        &[
             InstructionAccount::readonly_signer(state_pda.address()),
             InstructionAccount::writable_signer(payer.address()),
             InstructionAccount::writable(settlement_state_pda.address()),
             InstructionAccount::readonly(system_program.address()),
         ],
-        // We reuse the instruction data instead of parsing and rebuilding for
-        // CU efficiency.
-        data: instruction_data,
-    };
-    invoke_signed(
-        &instruction,
         &[state_pda, payer, settlement_state_pda, system_program],
-        &[Signer::from(&signer_seeds)],
+        instruction_data,
     )
 }
 
@@ -72,6 +50,7 @@ mod tests {
     use cow_solver_authority_interface::instruction::add_solver::fixtures::{
         add_solver_data, NUM_ACCOUNTS,
     };
+    use pinocchio::error::ProgramError;
     use test_fixtures::account_view::fake_sequential_accounts;
     use test_fixtures::key::pubkey_from_seed;
 
