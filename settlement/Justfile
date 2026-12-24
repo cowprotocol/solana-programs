@@ -10,23 +10,11 @@ release_envs := "prod barn"
 import '../dev/program.just'
 
 # Deploy (or upgrade) the committed settlement program for `env` (prod/barn).
-deploy env programid keypair: (require-env env) install-solana-verify
+deploy env programid keypair: (deploy-base env programid keypair)
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{justfile_directory()}}"
-    feature_arg=$({{just_executable()}} feature-args {{env}})
-    case "{{env}}" in
-        prod) expected=$(sed -n 's/.*declare_id!("\([^"]*\)").*/\1/p' settlement/interface/src/lib.rs) ;;
-        barn) expected=$(sed -n 's/.*BARN_ID.*from_str_const("\([^"]*\)").*/\1/p' settlement/interface/src/lib.rs) ;;
-    esac
-    [ -n "$expected" ] || { echo "could not parse the {{env}} address from settlement/interface/src/lib.rs" >&2; exit 1; }
     target=$(solana address --keypair "{{programid}}" 2>/dev/null || echo "{{programid}}")
-    if [ "$target" != "$expected" ]; then
-        echo "refusing to deploy {{env}}: $target is not the {{env}} address ($expected)" >&2
-        exit 1
-    fi
-    {{solana_verify}} build --library-name {{library_name}} -- ${feature_arg:+"$feature_arg"}
-    solana program deploy ./target/deploy/{{library_name}}.so --program-id {{programid}} --keypair {{keypair}}
     cargo run -p cow-test-cli -- --program-id "$target" --keypair "{{keypair}}" initialize
 
 # Deploy (or upgrade) an ad-hoc program baked for the address of `programid`.

@@ -82,6 +82,27 @@ check-release-binary env source: (build-verified env source)
         exit 1
     fi
 
+# Deploy (or upgrade) the committed program for `env`, refusing unless `programid` resolves to the interface's address for `env`.
+[private]
+deploy-base env programid keypair: (require-env env) install-solana-verify
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd "{{justfile_directory()}}"
+    feature_arg=$({{just_executable()}} feature-args {{env}})
+    lib="{{interface}}/src/lib.rs"
+    case "{{env}}" in
+        prod) expected=$(sed -n 's/.*declare_id!("\([^"]*\)").*/\1/p' "$lib") ;;
+        barn) expected=$(sed -n 's/.*BARN_ID.*from_str_const("\([^"]*\)").*/\1/p' "$lib") ;;
+    esac
+    [ -n "$expected" ] || { echo "could not parse the {{env}} address from $lib" >&2; exit 1; }
+    target=$(solana address --keypair "{{programid}}" 2>/dev/null || echo "{{programid}}")
+    if [ "$target" != "$expected" ]; then
+        echo "refusing to deploy {{env}}: $target is not the {{env}} address ($expected)" >&2
+        exit 1
+    fi
+    {{solana_verify}} build --library-name {{library_name}} -- ${feature_arg:+"$feature_arg"}
+    solana program deploy ./target/deploy/{{library_name}}.so --program-id {{programid}} --keypair {{keypair}}
+
 # Register the on-chain verification for an already-deployed program.
 verify env programid keypair commit_hash="": (require-env env) install-solana-verify
     #!/usr/bin/env bash

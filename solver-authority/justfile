@@ -5,6 +5,14 @@ manifest := "solver-authority/program/Cargo.toml"
 # The interface crate's directory, relative to the repository root.
 interface := "solver-authority/interface"
 # The deployments a release ships a verified build for.
-release_envs := "prod"
+release_envs := "prod barn"
 
 import '../dev/program.just'
+
+# Deploy (or upgrade) the committed solver authority program targeting the `env` (prod/barn) settlement program.
+deploy env programid keypair: (deploy-base env programid keypair)
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd "{{justfile_directory()}}"
+    target=$(solana address --keypair "{{programid}}" 2>/dev/null || echo "{{programid}}")
+    cargo run -p cow-test-cli -- --keypair "{{keypair}}" solver authority init --program "$target"
