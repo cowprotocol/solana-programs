@@ -22,8 +22,8 @@ jobs:
       # The binaries are only rebuilt when cutting a release, so this only
       # checks they're there. The release-binaries workflow checks they're the
       # release's.
-      - name: The settlement interface ships its program binaries
-        run: cargo check -p cow-settlement-interface --features program-binary
+      - name: The interfaces ship their program binaries
+        run: cargo check --workspace --features program-binary
 
   test:
     runs-on: ubuntu-latest

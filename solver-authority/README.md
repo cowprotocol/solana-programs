@@ -14,6 +14,8 @@ Shared types and instruction builders for the CoW Protocol solver authority prog
 
 Used by on-chain programs (to parse instruction bytes) and by off-chain code (to build them). Contains only the program's wire format, that is, what bytes go on the chain.
 
+With the `program-binary` feature, it also exposes the compiled program of its release (`program_binary::PROD` and `program_binary::BARN`, the verified builds for each official deployment).
+
 ## Client (`cow-solver-authority-client`)
 
 Off-chain helpers for building and submitting solver authority instructions.

@@ -38,6 +38,8 @@ test-fixtures.workspace = true
 # account data for their tests. Enabled here by `cfg(test)` for this crate's own
 # tests.
 test-fixtures = ["dep:proptest"]
+# Exposes the compiled program of this release under `program_binary`.
+program-binary = []
 
 [lints]
 workspace = true
