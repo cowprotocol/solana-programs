@@ -16,12 +16,14 @@ publish = true
 arrayref.workspace = true
 cow-settlement-interface = { path = "../../settlement/interface", version = "0.5.4" }
 num_enum.workspace = true
+proptest = { workspace = true, optional = true }
 solana-instruction.workspace = true
 solana-program-error.workspace = true
 solana-pubkey = { workspace = true, features = ["curve25519"] }
 solana-system-interface.workspace = true
 
 [dev-dependencies]
+proptest.workspace = true
 # `copy` makes `AccountView`/`Address` `Copy`, matching the program: it builds
 # against Pinocchio (default `copy` features on), whose own `copy` forwards to
 # this package as well:
@@ -30,9 +32,10 @@ solana-account-view = { workspace = true, features = ["copy"] }
 test-fixtures.workspace = true
 
 [features]
-# Exposes the test fixtures so other crates can build account data for their
-# tests. Enabled here by `cfg(test)` for this crate's own tests.
-test-fixtures = []
+# Exposes the test fixtures and proptest strategies so other crates can build
+# account data for their tests. Enabled here by `cfg(test)` for this crate's own
+# tests.
+test-fixtures = ["dep:proptest"]
 
 [lints]
 workspace = true

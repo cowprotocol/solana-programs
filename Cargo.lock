@@ -996,6 +996,7 @@ dependencies = [
  "arrayref",
  "cow-settlement-interface 0.5.4",
  "num_enum",
+ "proptest",
  "solana-account-view",
  "solana-instruction",
  "solana-program-error",
