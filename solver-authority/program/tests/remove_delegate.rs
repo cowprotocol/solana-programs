@@ -64,6 +64,23 @@ fn removes_a_delegate() {
 }
 
 #[test]
+fn removes_a_delegate_with_no_permissions() {
+    let (mut svm, params) = setup_init();
+    let delegate = unique_pubkey();
+    let no_permissions = Permissions {
+        can_add: false,
+        can_remove: false,
+    };
+    add_delegate(&mut svm, &params, &delegate, no_permissions).expect("adding should succeed");
+    let ix = removal(&params, &delegate);
+    let delegate_pda = ix.delegate_pda;
+
+    send(&mut svm, &params.payer, &[&params.authority], [ix]).expect("removing should succeed");
+
+    assert!(svm.get_account(&delegate_pda).is_none());
+}
+
+#[test]
 fn adds_the_rent_to_the_recipient_balance() {
     let (mut svm, params) = setup_init();
     let delegate = unique_pubkey();

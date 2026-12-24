@@ -16,7 +16,7 @@
 //!
 //! The permissions take one byte each: the first lets the delegate add
 //! solvers, the second lets it remove them. Each byte is either 0 (denied) or 1
-//! (granted), and at least one must be granted.
+//! (granted).
 
 use core::mem::size_of;
 
@@ -58,22 +58,16 @@ impl Permissions {
         [u8::from(self.can_add), u8::from(self.can_remove)]
     }
 
-    /// Decode the permissions, or `None` if a byte is neither 0 nor 1 or
-    /// nothing is granted.
+    /// Decode the permissions, or `None` if a byte is neither 0 nor 1.
     pub const fn decode(bytes: &[u8; WIDTH_PERMISSIONS]) -> Option<Self> {
-        if !Self::is_valid_encoding(bytes) {
+        let [can_add, can_remove] = *bytes;
+        if can_add > 1 || can_remove > 1 {
             return None;
         }
-        let [can_add, can_remove] = *bytes;
         Some(Self {
             can_add: can_add == 1,
             can_remove: can_remove == 1,
         })
-    }
-
-    /// Whether `bytes` is accepted by [`Self::decode`].
-    const fn is_valid_encoding(bytes: &[u8; WIDTH_PERMISSIONS]) -> bool {
-        matches!(bytes, [0, 1] | [1, 0] | [1, 1])
     }
 }
 
@@ -88,24 +82,16 @@ pub struct DelegateAccount {
 
 impl DelegateAccount {
     /// Write this delegate account into `bytes`. Fails with
-    /// `InvalidAccountData` if `bytes` isn't exactly a delegate account long,
-    /// or with `InvalidArgument` if the permissions grant nothing. Nothing is
-    /// written on failure.
+    /// `InvalidAccountData` if `bytes` isn't exactly a delegate account long.
     pub fn initialize(&self, bytes: &mut [u8]) -> Result<(), ProgramError> {
         let bytes: &mut [u8; WIDTH_DELEGATE] = bytes
             .try_into()
             .map_err(|_| ProgramError::InvalidAccountData)?;
-        let permissions = self.permissions.encode();
-        // Reading rejects an empty permission set, so writing one would leave
-        // an account no handler can read, which could never be closed.
-        if !Permissions::is_valid_encoding(&permissions) {
-            return Err(ProgramError::InvalidArgument);
-        }
         let (discriminator_slot, delegate_slot, permissions_slot) =
             mut_array_refs![bytes, WIDTH_DISCRIMINATOR, WIDTH_PUBKEY, WIDTH_PERMISSIONS];
         *discriminator_slot = [DISCRIMINATOR];
         *delegate_slot = self.delegate.to_bytes();
-        *permissions_slot = permissions;
+        *permissions_slot = self.permissions.encode();
         Ok(())
     }
 }
@@ -152,20 +138,15 @@ pub mod fixtures {
         bytes
     }
 
-    /// Any valid [`Permissions`]: at least one is granted.
+    /// Any [`Permissions`].
     pub fn arb_permissions() -> impl Strategy<Value = Permissions> {
-        (any::<bool>(), any::<bool>())
-            .prop_filter(
-                "must grant at least one permission",
-                |(can_add, can_remove)| *can_add || *can_remove,
-            )
-            .prop_map(|(can_add, can_remove)| Permissions {
-                can_add,
-                can_remove,
-            })
+        (any::<bool>(), any::<bool>()).prop_map(|(can_add, can_remove)| Permissions {
+            can_add,
+            can_remove,
+        })
     }
 
-    /// Any valid [`DelegateAccount`].
+    /// Any [`DelegateAccount`].
     pub fn arb_delegate_account() -> impl Strategy<Value = DelegateAccount> {
         (any::<[u8; 32]>(), arb_permissions()).prop_map(|(delegate, permissions)| DelegateAccount {
             delegate: Pubkey::new_from_array(delegate),
@@ -261,6 +242,13 @@ mod tests {
     fn permissions_decode_every_valid_encoding() {
         let cases = [
             (
+                [0x00, 0x00],
+                Permissions {
+                    can_add: false,
+                    can_remove: false,
+                },
+            ),
+            (
                 [0x01, 0x00],
                 Permissions {
                     can_add: true,
@@ -289,11 +277,6 @@ mod tests {
                 "{bytes:02x?}"
             );
         }
-    }
-
-    #[test]
-    fn permissions_reject_an_empty_set() {
-        assert_eq!(Permissions::decode(&[0x00, 0x00]), None);
     }
 
     #[test]
@@ -350,31 +333,14 @@ mod tests {
         let bytes = [
             &[DISCRIMINATOR][..],
             &pubkey_from_seed("delegate").to_bytes()[..],
-            // permissions (nothing granted)
-            &[0x00, 0x00][..],
+            // permissions (can_add isn't 0 or 1)
+            &[0x02, 0x00][..],
         ]
         .concat();
         assert_eq!(
             DelegateAccount::try_from(&bytes[..]).err(),
             Some(ProgramError::InvalidAccountData),
         );
-    }
-
-    #[test]
-    fn initialize_rejects_empty_permissions() {
-        let mut bytes = [0u8; WIDTH_DELEGATE];
-        let account = DelegateAccount {
-            delegate: pubkey_from_seed("delegate"),
-            permissions: Permissions {
-                can_add: false,
-                can_remove: false,
-            },
-        };
-        assert_eq!(
-            account.initialize(&mut bytes),
-            Err(ProgramError::InvalidArgument),
-        );
-        assert_eq!(bytes, [0u8; WIDTH_DELEGATE], "nothing is written");
     }
 
     #[test]
