@@ -14,10 +14,19 @@ publish = true
 
 [dependencies]
 arrayref.workspace = true
+cow-settlement-interface = { path = "../../settlement/interface", version = "0.5.4" }
+num_enum.workspace = true
+solana-instruction.workspace = true
 solana-program-error.workspace = true
 solana-pubkey = { workspace = true, features = ["curve25519"] }
+solana-system-interface.workspace = true
 
 [dev-dependencies]
+# `copy` makes `AccountView`/`Address` `Copy`, matching the program: it builds
+# against Pinocchio (default `copy` features on), whose own `copy` forwards to
+# this package as well:
+# https://github.com/anza-xyz/pinocchio/blob/8758463e1bbddecc34fc6dccc7259091eacbb157/sdk/Cargo.toml#L27-L29
+solana-account-view = { workspace = true, features = ["copy"] }
 test-fixtures.workspace = true
 
 [features]
