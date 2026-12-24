@@ -3,11 +3,22 @@ name: Release binaries
 # Checks that a program's interface crate ships the verified builds of a
 # release of the program.
 on:
-  # A program's release tag is `<program>-v<version>`. Some other releases match
-  # the same pattern, but in this case there will be nothing to check.
   push:
+    # A program's release tag is `<program>-v<version>`. Some other releases
+    # match the same pattern, but in this case there will be nothing to check.
     tags:
       - "*-v*"
+    # Updated binaries must be the build of the commit updating them.
+    # Note: the pathsfilter doesn't apply to tags:
+    # https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onpushpull_requestpull_request_targetpathspaths-ignore
+    branches:
+      - main
+    paths:
+      - "*/interface/program-binary/**"
+  # Same as for `main`, on every push to a pull request updating some binaries.
+  pull_request:
+    paths:
+      - "*/interface/program-binary/**"
   # Checks the binaries committed on the selected branch against any release.
   workflow_dispatch:
     inputs:
@@ -27,20 +38,34 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      # Unify the `push` and `workflow_dispatch` flows by defining the variables
-      # needed for workflow execution.
-      - name: Resolve the inputs
-        env:
-          INPUT_PROGRAM: ${{ inputs.program }}
-          INPUT_RELEASE_REF: ${{ inputs.release-ref }}
-        run: |
-          echo "PROGRAM=${INPUT_PROGRAM:-${GITHUB_REF_NAME%-v*}}" >> "$GITHUB_ENV"
-          echo "RELEASE_REF=${INPUT_RELEASE_REF:-$GITHUB_SHA}" >> "$GITHUB_ENV"
-
       # The tooling and the committed binaries.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+
+      # Unify the flows by defining the variables needed for workflow execution.
+      # Binaries are checked against:
+      # - on binaries changes, the commit itself
+      # - on a new tag, the program and commit reference
+      # - on `workflow_dispatch`, the given input
+      - name: Resolve the inputs
+        env:
+          INPUT_PROGRAM: ${{ inputs.program }}
+          INPUT_RELEASE_REF: ${{ inputs.release-ref }}
+          # The next variable is nonempty only if the run was triggered by a
+          # diff. If triggered by a tag, it's empty even if there are diffs.
+          CHANGES_BASE: ${{ github.event.pull_request.base.sha || (github.ref_type == 'branch' && github.event.before) || '' }}
+        run: |
+          if [ -n "$CHANGES_BASE" ]; then
+            git fetch --depth=1 origin "$CHANGES_BASE"
+            # We assume that program names match the base dir of the diff (and
+            # have no whitespace).
+            programs=$(git diff --name-only "$CHANGES_BASE" HEAD -- '*/interface/program-binary/*' | cut -d/ -f1 | sort -u | xargs)
+          else
+            programs="${INPUT_PROGRAM:-${GITHUB_REF_NAME%-v*}}"
+          fi
+          echo "PROGRAMS=$programs" >> "$GITHUB_ENV"
+          echo "RELEASE_REF=${INPUT_RELEASE_REF:-$GITHUB_SHA}" >> "$GITHUB_ENV"
 
       # The release the binaries must be built from.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -57,8 +82,10 @@ jobs:
       # isn't one.
       - name: Interface binaries are the release's verified builds
         run: |
-          if [[ " $(just --evaluate programs) " == *" $PROGRAM "* ]]; then
-            just "$PROGRAM::check-release-binaries" "$GITHUB_WORKSPACE/release"
-          else
-            echo "$PROGRAM isn't a program, nothing to check"
-          fi
+          for program in $PROGRAMS; do
+            if [[ " $(just --evaluate programs) " == *" $program "* ]]; then
+              just "$program::check-release-binaries" "$GITHUB_WORKSPACE/release"
+            else
+              echo "$program isn't a program, nothing to check"
+            fi
+          done
