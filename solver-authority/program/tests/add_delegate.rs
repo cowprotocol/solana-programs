@@ -71,6 +71,22 @@ fn adds_a_delegate() {
 }
 
 #[test]
+fn adds_a_delegate_with_no_permissions() {
+    let (mut svm, params) = setup_init();
+    let delegate = unique_pubkey();
+    let no_permissions = Permissions {
+        can_add: false,
+        can_remove: false,
+    };
+
+    add_delegate(&mut svm, &params, &delegate, no_permissions.clone())
+        .expect("adding a delegate should succeed");
+
+    let (_, decoded) = read_delegate_account(&svm, &params, &delegate);
+    assert_eq!(decoded.permissions, no_permissions);
+}
+
+#[test]
 fn adding_an_existing_delegate_fails() {
     let (mut svm, params) = setup_init();
     let delegate = unique_pubkey();
@@ -158,16 +174,17 @@ fn rejects_the_pda_of_another_delegate() {
 fn rejects_invalid_permissions() {
     let (mut svm, params) = setup_init();
 
-    let ix = AddDelegate {
+    let mut ix: Instruction = AddDelegate {
         program_id: params.program_id,
         authority: params.authority.pubkey(),
         payer: params.payer.pubkey(),
         delegate: unique_pubkey(),
-        permissions: Permissions {
-            can_add: false,
-            can_remove: false,
-        },
-    };
+        permissions: ADD_ONLY,
+    }
+    .into();
+    // Data: discriminator, can_add, can_remove. A permission byte is 0 or 1.
+    const CAN_ADD_OFFSET: usize = 1;
+    ix.data[CAN_ADD_OFFSET] = 0x02;
 
     assert_instruction_error(
         send(&mut svm, &params.payer, &[&params.authority], [ix]),
