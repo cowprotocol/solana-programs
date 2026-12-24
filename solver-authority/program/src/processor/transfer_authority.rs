@@ -7,7 +7,9 @@ use cow_solver_authority_interface::{
     data::state::StateAccount,
     instruction::{transfer_authority::TransferAuthorityInput, InstructionInputParsing},
 };
-use pinocchio::{error::ProgramError, AccountView, Address, ProgramResult};
+use pinocchio::{AccountView, Address, ProgramResult};
+
+use crate::processor::utils::auth::require_authority;
 
 pub fn process_transfer_authority(
     program_id: &Address,
@@ -20,25 +22,12 @@ pub fn process_transfer_authority(
         new_authority,
     } = TransferAuthorityInput::parse(instruction_data, accounts)?;
 
-    if !authority.is_signer() {
-        return Err(ProgramError::MissingRequiredSignature);
-    }
-
-    // The state PDA is checked by confirming it's owned by this program and
-    // that it carries the state discriminator (checked by `attach`).
-    if !state_pda.owned_by(program_id) {
-        return Err(ProgramError::InvalidAccountOwner);
-    }
+    require_authority(program_id, authority, state_pda)?;
 
     // A copied `AccountView` writes through to the same runtime account, so the
     // mutable view goes through this local copy.
     let mut state_pda = *state_pda;
     let mut state = StateAccount::attach(state_pda.try_borrow_mut()?)?;
-
-    if authority.address() != &state.authority() {
-        return Err(ProgramError::IncorrectAuthority);
-    }
-
     state.set_authority(new_authority.address());
 
     Ok(())
@@ -50,6 +39,7 @@ mod tests {
     use cow_solver_authority_interface::instruction::transfer_authority::fixtures::{
         transfer_authority_data, NUM_ACCOUNTS,
     };
+    use pinocchio::error::ProgramError;
     use test_fixtures::account_view::{fake_account, fake_sequential_accounts, fake_signer};
     use test_fixtures::key::pubkey_from_seed;
 

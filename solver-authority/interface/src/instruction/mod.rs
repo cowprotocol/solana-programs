@@ -7,6 +7,7 @@
 
 use solana_program_error::ProgramError;
 
+pub mod add_delegate;
 pub mod initialize;
 pub mod transfer_authority;
 
@@ -27,6 +28,12 @@ pub enum SolverAuthorityInstruction {
     ///
     /// Same discriminator as the settlement program's `TransferAuthority`.
     TransferAuthority = 7,
+    /// Creates a delegate's PDA, recording its permissions. Only the authority
+    /// may sign it.
+    ///
+    /// Instructions the settlement program doesn't have start at 32, clear of
+    /// the settlement program's discriminators with room for it to grow.
+    AddDelegate = 32,
 }
 
 impl SolverAuthorityInstruction {

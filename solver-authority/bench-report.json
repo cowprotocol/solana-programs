@@ -1,13 +1,16 @@
 {
   "accounts": {
+    "add_delegate/adds_a_delegate": 7,
     "initialize/happy_path_initializes_state_pda_with_expected_data": 4,
     "transfer_authority/transfers_the_authority": 5
   },
   "compute_units": {
-    "initialize/happy_path_initializes_state_pda_with_expected_data": 4521,
-    "transfer_authority/transfers_the_authority": 140
+    "add_delegate/adds_a_delegate": 3102,
+    "initialize/happy_path_initializes_state_pda_with_expected_data": 4527,
+    "transfer_authority/transfers_the_authority": 155
   },
   "transaction_bytes": {
+    "add_delegate/adds_a_delegate": 402,
     "initialize/happy_path_initializes_state_pda_with_expected_data": 269,
     "transfer_authority/transfers_the_authority": 333
   }
