@@ -14,6 +14,8 @@ pub mod data;
 pub mod error;
 pub mod instruction;
 pub mod pda;
+#[cfg(feature = "program-binary")]
+pub mod program_binary;
 pub mod role;
 pub mod token_program;
 

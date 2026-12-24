@@ -5,6 +5,10 @@
 #   `<library_name>.so`).
 # - `manifest`: the program crate's `Cargo.toml`, relative to the repository
 #   root.
+# - `interface`: the interface crate's directory, relative to the repository
+#   root.
+# - `release_envs`: the space-separated deployments (prod/barn) a release ships
+#   a verified build for.
 #
 # Recipes run from the program's directory, so the scripts below move to the
 # repository root, where the workspace and its `target/` live.
@@ -13,6 +17,8 @@
 cargo_root := justfile_directory() / ".cargo-root"
 # The solana-verify binary that `install-solana-verify` produces.
 solana_verify := cargo_root / "bin" / "solana-verify"
+# Where the interface crate ships the verified build of each of `release_envs`.
+release_binaries := justfile_directory() / interface / "program-binary"
 # The public repository URL.
 repo_url := "https://github.com/cowprotocol/solana-programs"
 
@@ -30,13 +36,51 @@ require-env env:
 build:
     cargo build-sbf --manifest-path {{justfile_directory() / manifest}}
 
-# Build the program for `env` (prod/barn) with reproducible builds.
-build-verified env: (require-env env) install-solana-verify
+# Build the program for `env` (prod/barn) with reproducible builds, from the program checked out at `source` (default: this checkout).
+build-verified env source=justfile_directory(): (require-env env) install-solana-verify
     #!/usr/bin/env bash
     set -euo pipefail
-    cd "{{justfile_directory()}}"
-    feature_arg=$({{just_executable()}} feature-args {{env}})
+    # A relative `source` is relative to where `just` was invoked.
+    cd "{{join(invocation_directory(), source)}}"
+    feature_arg=$({{just_executable()}} --justfile "{{justfile()}}" feature-args {{env}})
     {{solana_verify}} build --library-name {{library_name}} -- ${feature_arg:+"$feature_arg"}
+
+# Write the verified build for each of `release_envs` into the interface crate, built from the program checked out at `source` (default: this checkout).
+release-binaries source=justfile_directory(): (for-each-release-env "release-binary" source)
+
+# Fail unless the interface crate's binaries are, byte for byte, the verified builds of the program checked out at `source` (default: this checkout).
+check-release-binaries source=justfile_directory(): (for-each-release-env "check-release-binary" source)
+
+# Run `recipe <env> <source>` for each of `release_envs`, with `source` relative to where `just` was invoked.
+[private]
+for-each-release-env recipe source:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    for env in {{release_envs}}; do
+        {{just_executable()}} --justfile "{{justfile()}}" "{{module_path()}}::{{recipe}}" "$env" "{{join(invocation_directory(), source)}}"
+    done
+
+# Write the verified build for `env` of the program checked out at `source` into the interface crate.
+[private]
+release-binary env source: (build-verified env source)
+    #!/usr/bin/env bash
+    set -euo pipefail
+    build="{{source / "target" / "deploy" / (library_name + ".so")}}"
+    binary="{{release_binaries / (library_name + "-" + env + ".so")}}"
+    mkdir -p "$(dirname "$binary")"
+    cp "$build" "$binary"
+
+# Fail unless the interface crate's binary for `env` is byte for byte the verified build of the program checked out at `source`.
+[private]
+check-release-binary env source: (build-verified env source)
+    #!/usr/bin/env bash
+    set -euo pipefail
+    build="{{source / "target" / "deploy" / (library_name + ".so")}}"
+    binary="{{release_binaries / (library_name + "-" + env + ".so")}}"
+    if ! cmp -s "$build" "$binary"; then
+        echo "⚠️ $binary isn't the verified {{env}} build of {{source}}: run release-binaries on that checkout" >&2
+        exit 1
+    fi
 
 # Register the on-chain verification for an already-deployed program.
 verify env programid keypair commit_hash="": (require-env env) install-solana-verify

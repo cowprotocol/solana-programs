@@ -12,6 +12,8 @@ Shared types and instruction builders for the CoW Protocol settlement program.
 
 Used by on-chain programs (to parse instruction bytes) and by off-chain code (to build them). Contains only the protocol's wire format, that is, what bytes go on the chain.
 
+With the `program-binary` feature, it also exposes the compiled program of its release (`program_binary::PROD` and `program_binary::BARN`, the verified builds for each official deployment).
+
 ## Client (`cow-settlement-client`)
 
 Off-chain helpers for building and submitting settlement instructions.
@@ -39,6 +41,9 @@ The program bakes in the address it will be deployed at, chosen at build time, s
 ```sh
 just settlement::build-verified "$ENV"
 ```
+
+To build another checkout of the repository instead, for example a release, pass its path as a second argument.
+The binary is written to that checkout's `target/deploy/`.
 
 Verified builds are only available for the committed `prod` and `barn` addresses, since one can't pass build flags to a verified build process.
 
@@ -161,6 +166,7 @@ Prerequisite: the CLI is built from the current settlement code, that is, the ro
 - Store the newly generated accounts in 1password (under "Settlement account by version").
 - Update the production address in `solana_pubkey::declare_id!` and `BARN_ID` in `settlement/interface/src/lib.rs` to the newly generated addresses (search and replace).
 - Update the state PDA bytes in the IDL (use the test to see the bytes to change).
+- Write the release's program binaries into the interface: `just settlement::release-binaries`.
 - Commit the code changes resulting from the steps above (excluding the key of the generated account).
 - Switch your network to devnet (`solana config set --url devnet`).
 - Deploy on `ENV=barn`.
@@ -172,6 +178,7 @@ Prerequisite: the CLI is built from the current settlement code, that is, the ro
 - Create a PR with the changes and wait for approval.
 - (Only for `ENV=prod`!) [Publish the IDL](#publishing-the-idl).
 - Once the PR is merged to `main`, check out that commit and [verify the deployment on-chain](#verifying-the-deployment-on-chain) for both barn and prod.
+- Check that the interface ships the verified builds of this commit, in case the program changed after writing them: `just settlement::check-release-binaries`.
 - [Publish the cargo packages](#publishing-the-cargo-packages).
 - Create a [new GitHub release](https://github.com/cowprotocol/solana-programs/releases/new); in doing so, create a new tag like `settlement-v0.42.0`; title "Settlement release, v0.42.0".
 - In a new PR, pin `cow-settlement-client` to the newly published version and [release the CLI](../test-cli/README.md#releasing-the-cli).
@@ -180,6 +187,7 @@ Prerequisite: the CLI is built from the current settlement code, that is, the ro
 
 - Create a new branch based off the `main` branch. Make sure there are no local changes (`git status --porcelain` is empty).
 - Follow the instruction to [bump the versions in the project](#bump-the-versions-in-the-project), bumping the crates that changed by a patch version.
+- Write the release's program binaries into the interface: `just settlement::release-binaries`.
 - Commit the code changes resulting from the changes above.
 - Make sure the packages build as they'll be published: `cargo publish --dry-run -p cow-settlement-interface -p cow-settlement-client`.
 - Create a PR with the changes and wait for approval, then merge on `main`; check out main and pull the changes.
@@ -187,6 +195,7 @@ Prerequisite: the CLI is built from the current settlement code, that is, the ro
 - [Verify the deployment on-chain](#verifying-the-deployment-on-chain).
 - Repeat the previous two steps with `ENV=prod`.
 - Only for `prod`, [publish the IDL](#publishing-the-idl), if changed.
+- Check that the interface ships the verified builds of this commit, in case the program changed after writing them: `just settlement::check-release-binaries`.
 - [Publish the cargo packages](#publishing-the-cargo-packages).
 - Create a [new GitHub release](https://github.com/cowprotocol/solana-programs/releases/new); in doing so, create a new tag like `settlement-v0.42.1337`; title "Settlement release, v0.42.1337".
 

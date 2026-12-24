@@ -2,6 +2,10 @@
 library_name := "cow_settlement"
 # The program crate's manifest, relative to the repository root.
 manifest := "settlement/program/Cargo.toml"
+# The interface crate's directory, relative to the repository root.
+interface := "settlement/interface"
+# The deployments a release ships a verified build for.
+release_envs := "prod barn"
 
 import '../dev/program.just'
 
