@@ -3,10 +3,15 @@ use clap::{Parser, Subcommand};
 use super::Context;
 
 mod add;
+mod authority;
+mod delegate;
 mod list;
 mod remove;
+mod role_holder;
 
 use add::AddArgs;
+use authority::AuthorityArgs;
+use delegate::DelegateArgs;
 use remove::RemoveArgs;
 
 #[derive(Parser)]
@@ -23,6 +28,10 @@ enum SolverCommand {
     Remove(RemoveArgs),
     #[command(about = "List the authorized solvers")]
     List,
+    #[command(about = "Manage the delegates of a solver authority program")]
+    Delegate(DelegateArgs),
+    #[command(about = "Manage the authority of a solver authority program")]
+    Authority(AuthorityArgs),
 }
 
 pub fn run(ctx: Context, args: SolverArgs) -> anyhow::Result<()> {
@@ -30,5 +39,7 @@ pub fn run(ctx: Context, args: SolverArgs) -> anyhow::Result<()> {
         SolverCommand::Add(args) => add::run(ctx, args),
         SolverCommand::Remove(args) => remove::run(ctx, args),
         SolverCommand::List => list::run(ctx),
+        SolverCommand::Delegate(args) => delegate::run(ctx, args),
+        SolverCommand::Authority(args) => authority::run(ctx, args),
     }
 }

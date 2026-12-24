@@ -1,4 +1,7 @@
-use solana_hash::Hash;
+use std::io::IsTerminal as _;
+
+use solana_hash::{Hash, MAX_BASE58_LEN};
+use solana_pubkey::Pubkey;
 
 pub fn print_summary(results: &[(&str, &dyn ToString)]) {
     let max_key_len = results
@@ -9,6 +12,20 @@ pub fn print_summary(results: &[(&str, &dyn ToString)]) {
 
     for (k, v) in results {
         println!("{:>max_key_len$} = {}", k, v.to_string())
+    }
+}
+
+/// `address` as base58 for a list printed one per line.
+///
+/// Base58 addresses are up to [`MAX_BASE58_LEN`] chars, but the occasional
+/// shorter one would be confusing for a human reader since it isn't sorted. We
+/// right-pad if the output is a terminal, but not otherwise to be able to feed
+/// the output to another CLI tool.
+pub fn list_address(address: &Pubkey) -> String {
+    if std::io::stdout().is_terminal() {
+        format!("{:>MAX_BASE58_LEN$}", address.to_string())
+    } else {
+        address.to_string()
     }
 }
 
