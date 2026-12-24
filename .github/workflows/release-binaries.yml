@@ -53,5 +53,12 @@ jobs:
 
       - uses: ./.github/actions/setup-just
 
+      # This job is only for programs. We intentionally skip everything that
+      # isn't one.
       - name: Interface binaries are the release's verified builds
-        run: just check-release-binaries "$PROGRAM" "$GITHUB_WORKSPACE/release"
+        run: |
+          if [[ " $(just --evaluate programs) " == *" $PROGRAM "* ]]; then
+            just "$PROGRAM::check-release-binaries" "$GITHUB_WORKSPACE/release"
+          else
+            echo "$PROGRAM isn't a program, nothing to check"
+          fi
