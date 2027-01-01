@@ -7,6 +7,10 @@ use cow_settlement_client::{
     },
     instruction::CreateOrder,
 };
+use solana_instruction::Instruction;
+use solana_pubkey::Pubkey;
+use solana_rpc_client::rpc_client::RpcClient;
+use spl_token_interface::native_mint;
 use std::num::NonZeroU64;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -43,7 +47,10 @@ itself execute the swap. Supported forms:
   cow buy 1.0 SOL USDC              buy exactly 1.0 SOL, spending any USDC
   cow buy 1.0 USDC                  buy 1.0 USDC, selling any amount of SOL (implied)
 
-Tokens can be a builtin symbol (SOL, WSOL, USDC), a mint address, or a token-account address.")]
+Tokens can be a builtin symbol (SOL, WSOL, USDC), a mint address, or a token-account address.
+
+Buying SOL pays native SOL straight to the payer; buying WSOL pays wrapped SOL into its token \
+account. Orders can only sell tokens, so selling SOL wraps it first.")]
 pub struct BuyOrSellArgs {
     /// Remaining terms (tokens and/or an amount) — run with --help for supported forms
     #[arg(num_args = 2..=5)]
@@ -72,8 +79,52 @@ struct ParsedOrder {
     sell: TokenAccountDetails,
     sell_amount: NonZeroU64,
     sell_is_sol: bool,
-    buy: TokenAccountDetails,
+    buy: BuySide,
     buy_amount: NonZeroU64,
+}
+
+/// The buy side of an order: what it buys and where the proceeds go.
+pub(crate) struct BuySide {
+    pub asset: Asset,
+    /// The account receiving the proceeds: a token account, or the recipient
+    /// itself for native SOL.
+    pub account: Pubkey,
+    pub decimals: u8,
+    /// Creates `account` if it's a token account that doesn't exist yet.
+    pub create_account_ix: Option<Instruction>,
+}
+
+/// Resolve a user-supplied buy token, with the proceeds going to `recipient`.
+///
+/// A bare `SOL` buys native SOL, paid out to the recipient itself; `WSOL` or a
+/// mint buys tokens into a token account, which `payer` funds if it's missing.
+pub(crate) fn resolve_buy_side(
+    rpc: &RpcClient,
+    recipient: &Pubkey,
+    payer: &Pubkey,
+    buy_tok: &str,
+) -> anyhow::Result<BuySide> {
+    if buy_tok.eq_ignore_ascii_case("sol") {
+        return Ok(BuySide {
+            asset: Asset::Native(*recipient),
+            account: *recipient,
+            decimals: native_mint::DECIMALS,
+            create_account_ix: None,
+        });
+    }
+
+    let buy = utils::token::resolve(rpc, recipient, buy_tok).context("buy token")?;
+    let asset = Asset::try_from(TokenAsset {
+        mint: buy.handle.mint,
+        token_account: buy.handle.account,
+    })
+    .map_err(|_| anyhow::anyhow!("buy mint {} is the native SOL marker", buy.handle.mint))?;
+    Ok(BuySide {
+        asset,
+        account: buy.handle.account,
+        decimals: buy.mint_data.decimals,
+        create_account_ix: buy.create_ata_ix(payer),
+    })
 }
 
 /// Resolve a side's amount. An explicit amount must be non-zero (a typed `0`
@@ -153,12 +204,11 @@ fn parse(ctx: &Context, kind: OrderKind, terms: &[String]) -> anyhow::Result<Par
     } = parse_terms(kind, terms)?;
 
     let sell = utils::token::resolve(&ctx.rpc, &ctx.payer(), sell_tok)?;
-    let buy = utils::token::resolve(&ctx.rpc, &ctx.payer(), buy_tok)?;
+    let buy = resolve_buy_side(&ctx.rpc, &ctx.payer(), &ctx.payer(), buy_tok)?;
 
     let sell_amount =
         resolve_amount(sell_amount_str, sell.mint_data.decimals).context("sell amount")?;
-    let buy_amount =
-        resolve_amount(buy_amount_str, buy.mint_data.decimals).context("buy amount")?;
+    let buy_amount = resolve_amount(buy_amount_str, buy.decimals).context("buy amount")?;
 
     Ok(ParsedOrder {
         kind,
@@ -192,7 +242,7 @@ fn execute(ctx: Context, parsed: ParsedOrder, common: CommonArgs) -> anyhow::Res
     }
 
     // Create the account on the buy side if necessary
-    ixs.extend(buy.create_ata_ix(&ctx.payer()));
+    ixs.extend(buy.create_account_ix);
 
     // Approve the settlement state PDA to pull sell tokens on the user's behalf.
     ixs.push(utils::spl_instructions::approve(
@@ -208,11 +258,7 @@ fn execute(ctx: Context, parsed: ParsedOrder, common: CommonArgs) -> anyhow::Res
             mint: sell.handle.mint,
             token_account: sell.handle.account,
         },
-        buy: Asset::try_from(TokenAsset {
-            mint: buy.handle.mint,
-            token_account: buy.handle.account,
-        })
-        .map_err(|_| anyhow::anyhow!("buy mint {} is the native SOL marker", buy.handle.mint))?,
+        buy: buy.asset,
         sell_amount,
         buy_amount,
         valid_to: common.valid_to,
@@ -273,6 +319,29 @@ mod tests {
             buy_tok.to_owned(),
             amount(buy_amount),
         ))
+    }
+
+    #[test]
+    fn resolve_buy_side_pays_native_sol_to_the_recipient_without_rpc() {
+        // An unreachable endpoint: there is no token account to look up.
+        let rpc = RpcClient::new("http://127.0.0.1:0".to_owned());
+        let recipient = Pubkey::new_unique();
+        for symbol in ["SOL", "sol"] {
+            let buy =
+                resolve_buy_side(&rpc, &recipient, &Pubkey::new_unique(), symbol).expect(symbol);
+            assert_eq!(buy.asset, Asset::Native(recipient), "{symbol}");
+            assert_eq!(buy.account, recipient, "{symbol}");
+            assert_eq!(buy.decimals, 9, "{symbol}");
+            assert!(buy.create_account_ix.is_none(), "{symbol}");
+        }
+    }
+
+    #[test]
+    fn resolve_buy_side_still_looks_up_wrapped_sol() {
+        // Unlike `SOL`, `WSOL` names a mint, so resolving it needs the network.
+        let rpc = RpcClient::new("http://127.0.0.1:0".to_owned());
+        let owner = Pubkey::new_unique();
+        assert!(resolve_buy_side(&rpc, &owner, &owner, "WSOL").is_err());
     }
 
     #[test]

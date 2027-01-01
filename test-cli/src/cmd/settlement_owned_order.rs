@@ -2,18 +2,16 @@ use anyhow::Context as _;
 use clap::{Args as ClapArgs, Parser, Subcommand};
 use cow_settlement_client::{
     cow_settlement_interface::{
-        data::intent::{Asset, Flags, OrderIntent, OrderKind, TokenAsset},
+        data::intent::{Flags, OrderIntent, OrderKind, TokenAsset},
         pda::{buffer::find_buffer_pda, order::find_order_pda},
         Pubkey,
     },
     instruction::CreateSettlementOwnedOrder,
 };
-use spl_token_interface::native_mint;
 
-use super::create_order::{parse_terms, resolve_amount, CommonArgs, OrderTerms};
+use super::create_order::{parse_terms, resolve_amount, resolve_buy_side, CommonArgs, OrderTerms};
 use super::Context;
 use crate::utils::{
-    self,
     output::{print_summary, uid_hex},
     parsing::KeypairArg,
     pda::find_state_pda,
@@ -95,35 +93,11 @@ pub fn run(ctx: Context, args: SettlementOwnedOrderArgs) -> anyhow::Result<()> {
     );
     let sell = resolve_mint(&ctx.rpc, sell_tok).context("sell token")?;
     let sell_account = find_buffer_pda(&ctx.program_id, &sell.mint).0;
-    // A bare `SOL` buys native SOL, paid out to the recipient itself; `WSOL`
-    // or a mint buys tokens into a token account.
-    let (buy, buy_account, buy_decimals, create_buy_account) = if buy_tok
-        .eq_ignore_ascii_case("sol")
-    {
-        (
-            Asset::Native(recipient),
-            recipient,
-            native_mint::DECIMALS,
-            None,
-        )
-    } else {
-        let buy = utils::token::resolve(&ctx.rpc, &recipient, buy_tok).context("buy token")?;
-        let asset = Asset::try_from(TokenAsset {
-            mint: buy.handle.mint,
-            token_account: buy.handle.account,
-        })
-        .map_err(|_| anyhow::anyhow!("buy mint {} is the native SOL marker", buy.handle.mint))?;
-        (
-            asset,
-            buy.handle.account,
-            buy.mint_data.decimals,
-            buy.create_ata_ix(&ctx.payer()),
-        )
-    };
+    let buy = resolve_buy_side(&ctx.rpc, &recipient, &ctx.payer(), buy_tok)?;
 
     let sell_amount =
         resolve_amount(sell_amount, sell.mint_data.decimals).context("sell amount")?;
-    let buy_amount = resolve_amount(buy_amount, buy_decimals).context("buy amount")?;
+    let buy_amount = resolve_amount(buy_amount, buy.decimals).context("buy amount")?;
 
     let intent = OrderIntent {
         owner: state_pda,
@@ -131,7 +105,7 @@ pub fn run(ctx: Context, args: SettlementOwnedOrderArgs) -> anyhow::Result<()> {
             mint: sell.mint,
             token_account: sell_account,
         },
-        buy,
+        buy: buy.asset,
         sell_amount,
         buy_amount,
         valid_to: common.valid_to,
@@ -146,7 +120,7 @@ pub fn run(ctx: Context, args: SettlementOwnedOrderArgs) -> anyhow::Result<()> {
     let authority_pubkey = authority.pubkey();
 
     let mut ixs = Vec::new();
-    ixs.extend(create_buy_account);
+    ixs.extend(buy.create_account_ix);
     ixs.push(
         CreateSettlementOwnedOrder {
             program_id: ctx.program_id,
@@ -167,7 +141,7 @@ pub fn run(ctx: Context, args: SettlementOwnedOrderArgs) -> anyhow::Result<()> {
         ("orderUid", &uid_hex),
         ("authority", &authority_pubkey),
         ("sellAccount", &sell_account),
-        ("buyAccount", &buy_account),
+        ("buyAccount", &buy.account),
     ]));
 
     Ok(())
