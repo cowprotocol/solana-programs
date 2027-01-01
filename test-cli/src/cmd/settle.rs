@@ -3,7 +3,7 @@ use clap::Args;
 use cow_settlement_client::{
     cow_settlement_interface::{
         data::intent::{Asset, OrderIntent},
-        pda::buffer::find_buffer_pda,
+        pda::buffer::{find_buffer_pda, find_native_sol_buffer_pda},
     },
     instruction::{
         BeginSettle, CreateBuffers, FinalizeSettle, FinalizedIntent, InitializedIntent, Pull,
@@ -15,7 +15,9 @@ use solana_instruction::Instruction;
 use solana_pubkey::Pubkey;
 use solana_rpc_client::{api::config::RpcTransactionConfig, rpc_client::RpcClient};
 use solana_sdk::signature::Signature;
+use spl_token_interface::native_mint;
 use std::collections::{HashMap, HashSet};
+use std::fmt;
 
 use crate::utils::output::print_summary;
 use crate::utils::{
@@ -94,8 +96,27 @@ struct ResolvedIntent {
     /// All the information about the sell account's TA and Mint
     sell: TokenAccountInfo,
 
+    /// What the order is paid in
+    buy: ResolvedBuy,
+}
+
+/// The buy side of an order, as needed to fund its payout.
+enum ResolvedBuy {
+    /// Paid out of the native SOL buffer's lamports, with no mint or token
+    /// account involved.
+    NativeSol,
+
     /// All the information about the buy account's TA and Mint
-    buy: TokenAccountInfo,
+    Token(TokenAccountInfo),
+}
+
+impl fmt::Display for ResolvedBuy {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NativeSol => f.write_str("native SOL"),
+            Self::Token(token) => token.mint.fmt(f),
+        }
+    }
 }
 
 pub fn run(ctx: Context, args: SettleArgs) -> anyhow::Result<()> {
@@ -225,7 +246,8 @@ pub fn run(ctx: Context, args: SettleArgs) -> anyhow::Result<()> {
 
 /// Resolve each order input to its on-chain intent, then resolve the sell/buy
 /// token accounts for every order to determine mint and anything else pertinent.
-/// NOTE: Both `sell_token_account` and `buy_token_account` must exist as
+/// NOTE: Both `sell_token_account` and `buy_token_account` (unless the order
+/// buys native SOL, which involves no token account) must exist as
 /// there is no on-chain mechanism to identify the mint account needed to create
 /// the ATA for the account if it doesn't exist
 fn resolve_intents(ctx: &Context, args: &SettleArgs) -> anyhow::Result<Vec<ResolvedIntent>> {
@@ -238,12 +260,15 @@ fn resolve_intents(ctx: &Context, args: &SettleArgs) -> anyhow::Result<Vec<Resol
     intents
         .into_iter()
         .map(|intent| {
-            let Asset::TokenProgram(buy) = &intent.buy else {
-                anyhow::bail!("order buys native SOL, which the settle CLI doesn't support yet");
+            let buy = match &intent.buy {
+                Asset::Native(_) => ResolvedBuy::NativeSol,
+                Asset::TokenProgram(buy) => {
+                    ResolvedBuy::Token(resolve_from_token_account(&ctx.rpc, &buy.token_account)?)
+                }
             };
             Ok(ResolvedIntent {
                 sell: resolve_from_token_account(&ctx.rpc, &intent.sell.token_account)?,
-                buy: resolve_from_token_account(&ctx.rpc, &buy.token_account)?,
+                buy,
                 data: intent,
             })
         })
@@ -285,7 +310,8 @@ fn tally_and_register_buffer(
 }
 
 /// Create any missing buffer PDAs before the settle tx, and check that the
-/// settlement is self-funding (see [`ensure_cow_balance`]).
+/// settlement is self-funding (see [`ensure_cow_balance`]) and that the native
+/// SOL buffer can pay for it (see [`ensure_native_sol_buffer_covers`]).
 fn prepare_setup_ixs(
     ctx: &Context,
     intents: &[ResolvedIntent],
@@ -293,6 +319,7 @@ fn prepare_setup_ixs(
 ) -> anyhow::Result<()> {
     let mut sell_amount_pulled: HashMap<Pubkey, u64> = HashMap::new();
     let mut buy_amount_pushed: HashMap<Pubkey, u64> = HashMap::new();
+    let mut native_sol_pushed: u64 = 0;
     let mut mint_buffers_to_create: HashMap<TokenProgram, HashSet<Pubkey>> = HashMap::new();
 
     for intent in intents {
@@ -305,16 +332,29 @@ fn prepare_setup_ixs(
             &intent.sell,
             intent.data.sell_amount.get(),
         )?;
-        tally_and_register_buffer(
-            ctx,
-            &mut buy_amount_pushed,
-            &mut mint_buffers_to_create,
-            &intent.buy,
-            intent.data.buy_amount.get(),
-        )?;
+        let buy_amount = intent.data.buy_amount.get();
+        match &intent.buy {
+            // The native SOL buffer is created by `Initialize`, so there's
+            // never one to create here.
+            ResolvedBuy::NativeSol => {
+                native_sol_pushed = native_sol_pushed
+                    .checked_add(buy_amount)
+                    .context("trade amount tally overflow for native SOL")?;
+            }
+            ResolvedBuy::Token(buy) => tally_and_register_buffer(
+                ctx,
+                &mut buy_amount_pushed,
+                &mut mint_buffers_to_create,
+                buy,
+                buy_amount,
+            )?,
+        }
     }
 
-    ensure_cow_balance(&sell_amount_pulled, &buy_amount_pushed)?;
+    ensure_cow_balance(&sell_amount_pulled, &buy_amount_pushed, native_sol_pushed)?;
+    if native_sol_pushed > 0 {
+        ensure_native_sol_buffer_funded(ctx, native_sol_pushed)?;
+    }
 
     for (token_program, mints) in mint_buffers_to_create {
         all_ixs.push(
@@ -339,10 +379,36 @@ fn prepare_setup_ixs(
 /// This deliberately ignores whatever the buffers already hold, so a settlement
 /// that would only work by spending pre-existing buffer balances is rejected
 /// here rather than silently draining them.
+///
+/// Orders can't sell native SOL, so native SOL payouts are matched with the
+/// wrapped SOL sold, on top of any wrapped SOL bought. That only makes the
+/// settlement even in value: the lamports still come out of the native SOL
+/// buffer (see [`ensure_native_sol_buffer_covers`]), while the wrapped SOL
+/// sold stays in its own.
 fn ensure_cow_balance(
     sell_amount_pulled: &HashMap<Pubkey, u64>,
     buy_amount_pushed: &HashMap<Pubkey, u64>,
+    native_sol_pushed: u64,
 ) -> anyhow::Result<()> {
+    if native_sol_pushed > 0 {
+        let pulled = sell_amount_pulled
+            .get(&native_mint::ID)
+            .copied()
+            .unwrap_or_default();
+        let wrapped = buy_amount_pushed
+            .get(&native_mint::ID)
+            .copied()
+            .unwrap_or_default();
+        let pushed = native_sol_pushed
+            .checked_add(wrapped)
+            .context("trade amount tally overflow for native and wrapped SOL")?;
+        anyhow::ensure!(
+            pulled >= pushed,
+            "orders can't be CoW'd: {native_sol_pushed} lamports of native SOL and {wrapped} of \
+             wrapped SOL are bought, but only {pulled} of wrapped SOL is sold",
+        );
+    }
+
     for (mint, &pushed) in buy_amount_pushed {
         let pulled = sell_amount_pulled.get(mint).copied().unwrap_or_default();
         anyhow::ensure!(
@@ -352,6 +418,36 @@ fn ensure_cow_balance(
         );
     }
 
+    Ok(())
+}
+
+/// Check that the native SOL buffer holds the lamports to pay out `pushed`.
+fn ensure_native_sol_buffer_funded(ctx: &Context, pushed: u64) -> anyhow::Result<()> {
+    let (buffer, _) = find_native_sol_buffer_pda(&ctx.program_id);
+    let account = ctx.rpc.get_account(&buffer).with_context(|| {
+        format!("native SOL buffer {buffer} not found (is the settlement program initialized?)")
+    })?;
+    let rent = ctx
+        .rpc
+        .get_minimum_balance_for_rent_exemption(account.data.len())
+        .context("failed to fetch the rent of the native SOL buffer")?;
+    ensure_native_sol_buffer_covers(&buffer, account.lamports, rent, pushed)
+}
+
+/// Check that paying `pushed` lamports out of the native SOL buffer leaves at
+/// least its `rent` in place. The settlement would revert otherwise.
+fn ensure_native_sol_buffer_covers(
+    buffer: &Pubkey,
+    balance: u64,
+    rent: u64,
+    pushed: u64,
+) -> anyhow::Result<()> {
+    let available = balance.saturating_sub(rent);
+    anyhow::ensure!(
+        available >= pushed,
+        "native SOL buffer {buffer} can't pay out {pushed} lamports: it only has {available} on \
+         top of its rent",
+    );
     Ok(())
 }
 
@@ -378,7 +474,7 @@ fn print_settlement_summary(outcome: &SettleOutcome, intents: &[ResolvedIntent])
     for (i, intent) in intents.iter().enumerate() {
         println!(
             "  order {i}: pulled {} (sell {}), pushed {} (buy {})",
-            intent.data.sell_amount, intent.sell.mint, intent.data.buy_amount, intent.buy.mint,
+            intent.data.sell_amount, intent.sell.mint, intent.data.buy_amount, intent.buy,
         );
     }
 
@@ -460,7 +556,7 @@ mod tests {
         // `a` is oversold (the surplus stays in its buffer), `b` matches exactly.
         let sold = HashMap::from([(a, 100), (b, 50)]);
         let bought = HashMap::from([(a, 90), (b, 50)]);
-        assert!(ensure_cow_balance(&sold, &bought).is_ok());
+        assert!(ensure_cow_balance(&sold, &bought, 0).is_ok());
     }
 
     #[test]
@@ -468,7 +564,7 @@ mod tests {
         let mint = Pubkey::new_unique();
         let sold = HashMap::from([(mint, 10)]);
         let bought = HashMap::from([(mint, 11)]);
-        let err = ensure_cow_balance(&sold, &bought)
+        let err = ensure_cow_balance(&sold, &bought, 0)
             .expect_err("pushing more than is sold can't be CoW'd")
             .to_string();
         assert!(err.contains("can't be CoW'd"), "unexpected error: {err}");
@@ -478,6 +574,37 @@ mod tests {
     fn cow_balance_rejects_mint_that_is_only_bought() {
         // A mint nobody sells has nothing in its buffer to push from.
         let bought = HashMap::from([(Pubkey::new_unique(), 1)]);
-        assert!(ensure_cow_balance(&HashMap::new(), &bought).is_err());
+        assert!(ensure_cow_balance(&HashMap::new(), &bought, 0).is_err());
+    }
+
+    #[test]
+    fn cow_balance_matches_native_sol_with_wrapped_sol_sold() {
+        let sold = HashMap::from([(native_mint::ID, 100)]);
+        assert!(ensure_cow_balance(&sold, &HashMap::new(), 100).is_ok());
+        assert!(ensure_cow_balance(&sold, &HashMap::new(), 101).is_err());
+        // Selling another token doesn't fund a native SOL payout.
+        let sold = HashMap::from([(Pubkey::new_unique(), 100)]);
+        assert!(ensure_cow_balance(&sold, &HashMap::new(), 1).is_err());
+    }
+
+    #[test]
+    fn cow_balance_counts_native_and_wrapped_sol_bought_together() {
+        // Each payout is covered on its own, but the same wrapped SOL can't
+        // fund both.
+        let sold = HashMap::from([(native_mint::ID, 100)]);
+        let bought = HashMap::from([(native_mint::ID, 60)]);
+        assert!(ensure_cow_balance(&sold, &bought, 40).is_ok());
+        assert!(ensure_cow_balance(&sold, &bought, 41).is_err());
+        let bought = HashMap::from([(native_mint::ID, u64::MAX)]);
+        assert!(ensure_cow_balance(&sold, &bought, 1).is_err());
+    }
+
+    #[test]
+    fn native_sol_buffer_keeps_its_rent() {
+        let buffer = Pubkey::new_unique();
+        assert!(ensure_native_sol_buffer_covers(&buffer, 150, 50, 100).is_ok());
+        assert!(ensure_native_sol_buffer_covers(&buffer, 150, 50, 101).is_err());
+        // A balance below rent has nothing to pay out.
+        assert!(ensure_native_sol_buffer_covers(&buffer, 10, 50, 1).is_err());
     }
 }
